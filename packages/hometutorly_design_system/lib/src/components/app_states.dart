@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../colors/app_colors.dart';
+import '../extensions/app_theme_extension.dart';
+import '../spacing/app_spacing.dart';
+import '../tokens/app_dimensions.dart';
+import '../typography/app_typography.dart';
 import 'app_buttons.dart';
 
 /// Standard empty-state view with icon, title, message, and optional action.
@@ -34,6 +36,8 @@ class AppEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -44,13 +48,17 @@ class AppEmptyState extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text(
               title,
-              style: AppTypography.titleMedium,
+              style: AppTypography.titleMedium.copyWith(
+                color: themeExt.textPrimary,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,
-              style: AppTypography.bodySmall,
+              style: AppTypography.bodySmall.copyWith(
+                color: themeExt.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -89,32 +97,38 @@ class AppErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               size: AppDimensions.iconXl,
-              color: AppSemanticColors.error,
+              color: themeExt.error,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               title,
-              style: AppTypography.titleMedium,
+              style: AppTypography.titleMedium.copyWith(
+                color: themeExt.textPrimary,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               message,
-              style: AppTypography.bodySmall,
+              style: AppTypography.bodySmall.copyWith(
+                color: themeExt.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              SecondaryButton(label: retryLabel, onPressed: onRetry),
+              AppOutlinedButton(label: retryLabel, onPressed: onRetry),
             ],
           ],
         ),

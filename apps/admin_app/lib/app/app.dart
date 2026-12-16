@@ -17,6 +17,7 @@ class AdminApp extends ConsumerWidget {
       title: 'Home Tutorly Admin',
       debugShowCheckedModeBanner: false,
       theme: AdminTheme.light,
+      darkTheme: AdminTheme.dark,
       routerConfig: router,
     );
   }

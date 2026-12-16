@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../extensions/app_theme_extension.dart';
+import '../radius/app_radius.dart';
+import '../spacing/app_spacing.dart';
+import '../typography/app_typography.dart';
 
 /// Standard modal dialog wrapper styled with Home Tutorly tokens.
 class AppDialog extends StatelessWidget {
@@ -42,12 +43,17 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return AlertDialog(
-      backgroundColor: AppColors.surfaceWhite,
+      backgroundColor: themeExt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
-      title: Text(title, style: AppTypography.titleLarge),
+      title: Text(
+        title,
+        style: AppTypography.titleLarge.copyWith(color: themeExt.textPrimary),
+      ),
       content: content,
       actions: actions,
     );
@@ -75,10 +81,11 @@ class AppBottomSheet extends StatelessWidget {
     required Widget child,
     String? title,
   }) {
+    final themeExt = context.appTheme;
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceWhite,
+      backgroundColor: themeExt.surfaceElevated,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.xl),
@@ -90,6 +97,8 @@ class AppBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -102,14 +111,19 @@ class AppBottomSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: themeExt.border,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
               ),
             ),
             if (title != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              Text(title!, style: AppTypography.titleLarge),
+              Text(
+                title!,
+                style: AppTypography.titleLarge.copyWith(
+                  color: themeExt.textPrimary,
+                ),
+              ),
             ],
             const SizedBox(height: AppSpacing.md),
             child,

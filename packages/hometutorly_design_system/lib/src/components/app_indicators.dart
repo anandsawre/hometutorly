@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../extensions/app_theme_extension.dart';
+import '../radius/app_radius.dart';
+import '../spacing/app_spacing.dart';
+import '../typography/app_typography.dart';
 
 /// Visual variants for [AppBadge].
 enum AppBadgeVariant {
@@ -39,40 +40,34 @@ class AppBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final themeExt = context.appTheme;
+
     final (background, foreground) = switch (variant) {
-      AppBadgeVariant.brand => (AppColors.surface, AppColors.primary),
-      AppBadgeVariant.success => (
-          AppSemanticColors.successSurface,
-          AppSemanticColors.success,
-        ),
-      AppBadgeVariant.warning => (
-          AppSemanticColors.warningSurface,
-          AppSemanticColors.warning,
-        ),
-      AppBadgeVariant.error => (
-          AppSemanticColors.errorSurface,
-          AppSemanticColors.error,
-        ),
-      AppBadgeVariant.info => (
-          AppSemanticColors.infoSurface,
-          AppSemanticColors.info,
-        ),
+      AppBadgeVariant.brand => (themeExt.brandSurface, scheme.primary),
+      AppBadgeVariant.success => (themeExt.successSurface, themeExt.success),
+      AppBadgeVariant.warning => (themeExt.warningSurface, themeExt.warning),
+      AppBadgeVariant.error => (themeExt.errorSurface, themeExt.error),
+      AppBadgeVariant.info => (themeExt.infoSurface, themeExt.info),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Text(
-        label,
-        style: AppTypography.labelSmall.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w600,
+    return Semantics(
+      label: label,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(AppRadius.full),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -89,18 +84,29 @@ class AppLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-          ),
-          if (message != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(message!, style: AppTypography.bodySmall),
+    final scheme = Theme.of(context).colorScheme;
+    final themeExt = context.appTheme;
+
+    return Semantics(
+      label: message ?? 'Loading',
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+            ),
+            if (message != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                message!,
+                style: AppTypography.bodySmall.copyWith(
+                  color: themeExt.textSecondary,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -1,82 +1,125 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../colors/app_colors.dart';
+import '../colors/app_semantic_colors.dart';
+import '../extensions/app_theme_extension.dart';
+import '../radius/app_radius.dart';
+import '../spacing/app_spacing.dart';
+import '../tokens/app_elevation.dart';
+import '../typography/app_typography.dart';
 
-/// Centralized Material 3 theme configuration for Home Tutorly.
+/// Centralized Material 3 light and dark theme configuration for Home Tutorly.
 abstract final class AppTheme {
   /// Light theme used across Home Tutorly User and Admin applications.
-  static ThemeData get light {
-    const colorScheme = ColorScheme(
-      brightness: Brightness.light,
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
-      primaryContainer: AppColors.surface,
-      onPrimaryContainer: AppColors.primaryDark,
-      secondary: AppColors.secondary,
-      onSecondary: AppColors.onSecondary,
-      secondaryContainer: AppSemanticColors.infoSurface,
-      onSecondaryContainer: AppColors.secondaryDark,
-      tertiary: AppColors.accent,
-      onTertiary: AppColors.textPrimary,
-      error: AppSemanticColors.error,
-      onError: AppColors.onPrimary,
-      surface: AppColors.surfaceWhite,
-      onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
-      outline: AppColors.border,
-      outlineVariant: AppColors.divider,
-    );
+  static ThemeData get light => _buildTheme(
+        brightness: Brightness.light,
+        colorScheme: const ColorScheme(
+          brightness: Brightness.light,
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.surface,
+          onPrimaryContainer: AppColors.primaryDark,
+          secondary: AppColors.secondary,
+          onSecondary: AppColors.onSecondary,
+          secondaryContainer: AppSemanticColors.infoSurface,
+          onSecondaryContainer: AppColors.secondaryDark,
+          tertiary: AppColors.accent,
+          onTertiary: AppColors.textPrimary,
+          error: AppSemanticColors.error,
+          onError: AppColors.onPrimary,
+          surface: AppColors.surfaceWhite,
+          onSurface: AppColors.textPrimary,
+          onSurfaceVariant: AppColors.textSecondary,
+          outline: AppColors.border,
+          outlineVariant: AppColors.divider,
+        ),
+        scaffoldBackground: AppColors.background,
+        extension: AppThemeExtension.light,
+      );
 
+  /// Dark theme used across Home Tutorly User and Admin applications.
+  static ThemeData get dark => _buildTheme(
+        brightness: Brightness.dark,
+        colorScheme: const ColorScheme(
+          brightness: Brightness.dark,
+          primary: AppColors.primaryLight,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.darkSurfaceElevated,
+          onPrimaryContainer: AppColors.supporting,
+          secondary: AppColors.secondaryLight,
+          onSecondary: AppColors.darkBackground,
+          secondaryContainer: AppSemanticColors.darkInfoSurface,
+          onSecondaryContainer: AppColors.secondaryLight,
+          tertiary: AppColors.accent,
+          onTertiary: AppColors.darkBackground,
+          error: AppSemanticColors.darkError,
+          onError: AppColors.darkBackground,
+          surface: AppColors.darkSurface,
+          onSurface: AppColors.darkTextPrimary,
+          onSurfaceVariant: AppColors.darkTextSecondary,
+          outline: AppColors.darkBorder,
+          outlineVariant: AppColors.darkDivider,
+        ),
+        scaffoldBackground: AppColors.darkBackground,
+        extension: AppThemeExtension.dark,
+      );
+
+  static ThemeData _buildTheme({
+    required Brightness brightness,
+    required ColorScheme colorScheme,
+    required Color scaffoldBackground,
+    required AppThemeExtension extension,
+  }) {
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       colorScheme: colorScheme,
       fontFamily: AppTypography.fontFamily,
-      textTheme: AppTypography.textTheme,
-      scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surfaceWhite,
-        foregroundColor: AppColors.textPrimary,
+      textTheme: AppTypography.textThemeFor(brightness),
+      scaffoldBackgroundColor: scaffoldBackground,
+      extensions: [extension],
+      appBarTheme: AppBarTheme(
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
         elevation: AppElevation.none,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surfaceWhite,
+        color: colorScheme.surface,
         elevation: AppElevation.none,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: extension.border),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.divider,
+      dividerTheme: DividerThemeData(
+        color: extension.divider,
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceWhite,
+        fillColor: colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: extension.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: extension.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppSemanticColors.error),
+          borderSide: BorderSide(color: extension.error),
         ),
       ),
     );

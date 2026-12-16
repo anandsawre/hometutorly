@@ -6,7 +6,7 @@ Fresh production-oriented Flutter + Supabase monorepo for **Home Tutorly**, cont
 
 - `apps/user_app` — User application supporting **Parent** and **Teacher** roles.
 - `apps/admin_app` — Administrative application with responsive header-based navigation.
-- `packages/hometutorly_design_system` — Centralized tokens, Poppins typography, Material 3 theme, and reusable components.
+- `packages/hometutorly_design_system` — Centralized tokens, Plus Jakarta Sans typography, Material 3 theme, and reusable components.
 - `packages/hometutorly_core` — Environment config, error types, and structured logging.
 - `packages/hometutorly_models` — Freezed + JSON Serializable models and enums.
 - `packages/hometutorly_api` — Supabase initializer and Dio HTTP client factory.

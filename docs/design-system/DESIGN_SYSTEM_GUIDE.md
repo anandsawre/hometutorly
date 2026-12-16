@@ -12,7 +12,8 @@ Package: `packages/hometutorly_design_system`
 
 ## Typography
 
-- Primary font family: **Poppins** (`Regular 400`, `Medium 500`, `SemiBold 600`, `Bold 700`), bundled under `packages/hometutorly_design_system/assets/fonts/` and declared in `pubspec.yaml`.
+- Official primary font family: **Plus Jakarta Sans** (`Regular 400`, `Medium 500`, `SemiBold 600`, `Bold 700`, `ExtraBold 800`), bundled under `packages/hometutorly_design_system/assets/fonts/` and declared in `pubspec.yaml`.
+- Complete Material 3 scale defined in `AppTypography`: `displayLarge/Medium/Small`, `headlineLarge/Medium/Small`, `titleLarge/Medium/Small`, `bodyLarge/Medium/Small`, and `labelLarge/Medium/Small`.
 
 ## Tokens
 

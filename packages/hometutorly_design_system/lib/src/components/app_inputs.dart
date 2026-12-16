@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../extensions/app_theme_extension.dart';
+import '../spacing/app_spacing.dart';
+import '../typography/app_typography.dart';
 
 /// Standard labeled text input field for Home Tutorly forms.
 class AppTextField extends StatelessWidget {
@@ -57,6 +57,8 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -65,7 +67,7 @@ class AppTextField extends StatelessWidget {
           Text(
             label!,
             style: AppTypography.labelLarge.copyWith(
-              color: AppColors.textPrimary,
+              color: themeExt.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -78,17 +80,75 @@ class AppTextField extends StatelessWidget {
           onChanged: onChanged,
           enabled: enabled,
           maxLines: maxLines,
-          style: AppTypography.bodyMedium,
+          style: AppTypography.bodyMedium.copyWith(color: themeExt.textPrimary),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textTertiary,
+              color: themeExt.textTertiary,
             ),
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Password input field with an accessible visibility toggle.
+class AppPasswordField extends StatefulWidget {
+  /// Creates an [AppPasswordField].
+  const AppPasswordField({
+    super.key,
+    this.controller,
+    this.label = 'Password',
+    this.hintText = 'Enter your password',
+    this.validator,
+    this.onChanged,
+    this.enabled = true,
+  });
+
+  /// Optional text editing controller.
+  final TextEditingController? controller;
+
+  /// Field label displayed above the input.
+  final String? label;
+
+  /// Placeholder hint text.
+  final String? hintText;
+
+  /// Form validation callback.
+  final FormFieldValidator<String>? validator;
+
+  /// Called when the input value changes.
+  final ValueChanged<String>? onChanged;
+
+  /// Whether the field accepts input.
+  final bool enabled;
+
+  @override
+  State<AppPasswordField> createState() => _AppPasswordFieldState();
+}
+
+class _AppPasswordFieldState extends State<AppPasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppTextField(
+      controller: widget.controller,
+      label: widget.label,
+      hintText: widget.hintText,
+      validator: widget.validator,
+      obscureText: _obscure,
+      onChanged: widget.onChanged,
+      enabled: widget.enabled,
+      prefixIcon: const Icon(Icons.lock_outline),
+      suffixIcon: IconButton(
+        tooltip: _obscure ? 'Show password' : 'Hide password',
+        icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off),
+        onPressed: () => setState(() => _obscure = !_obscure),
+      ),
     );
   }
 }
@@ -126,6 +186,8 @@ class AppDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -134,7 +196,7 @@ class AppDropdown<T> extends StatelessWidget {
           Text(
             label!,
             style: AppTypography.labelLarge.copyWith(
-              color: AppColors.textPrimary,
+              color: themeExt.textPrimary,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -144,11 +206,11 @@ class AppDropdown<T> extends StatelessWidget {
           items: items,
           onChanged: onChanged,
           validator: validator,
-          style: AppTypography.bodyMedium,
+          style: AppTypography.bodyMedium.copyWith(color: themeExt.textPrimary),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textTertiary,
+              color: themeExt.textTertiary,
             ),
           ),
         ),

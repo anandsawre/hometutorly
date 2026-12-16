@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hometutorly_core/hometutorly_core.dart';
+import 'package:hometutorly_design_system/hometutorly_design_system.dart';
 
 void main() {
   EnvConfig buildTestConfig() => EnvConfig.validated(
@@ -31,6 +32,11 @@ void main() {
 
     expect(find.text('Admin Overview'), findsOneWidget);
     expect(find.text('Users'), findsOneWidget);
+    final theme = Theme.of(tester.element(find.text('Admin Overview')));
+    expect(
+      theme.textTheme.bodyMedium?.fontFamily,
+      contains(AppTypography.fontFamily),
+    );
     expect(find.byTooltip('Navigation Menu'), findsNothing);
 
     await tester.tap(find.text('Users'));

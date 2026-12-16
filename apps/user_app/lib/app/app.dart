@@ -17,6 +17,7 @@ class UserApp extends ConsumerWidget {
       title: 'Home Tutorly',
       debugShowCheckedModeBanner: false,
       theme: UserTheme.light,
+      darkTheme: UserTheme.dark,
       routerConfig: router,
     );
   }

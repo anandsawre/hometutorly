@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../spacing/app_spacing.dart';
+import '../tokens/app_dimensions.dart';
+import 'app_breakpoints.dart';
 
 /// Constrains child content to [maxWidth] with responsive horizontal padding.
 class ResponsiveContainer extends StatelessWidget {

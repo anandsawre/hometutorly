@@ -17,23 +17,54 @@ void main() {
       expect(AppBreakpoints.isTablet(768), isTrue);
       expect(AppBreakpoints.isDesktop(768), isFalse);
       expect(AppBreakpoints.isDesktop(1280), isTrue);
+      expect(AppBreakpoints.fromWidth(1280), ScreenBreakpoint.desktop);
     });
   });
 
   group('Theme Creation', () {
-    test('AppTheme.light configures Material 3 and brand primary color', () {
+    test(
+        'AppTheme.light configures Material 3, Plus Jakarta Sans, and ThemeExtension',
+        () {
       final theme = AppTheme.light;
       expect(theme.useMaterial3, isTrue);
+      expect(theme.brightness, Brightness.light);
       expect(theme.colorScheme.primary, AppColors.primary);
+      expect(AppTypography.fontFamily, 'Plus Jakarta Sans');
+      expect(
+        theme.textTheme.displayLarge?.fontFamily,
+        contains('Plus Jakarta Sans'),
+      );
+      expect(
+        theme.textTheme.headlineLarge?.fontFamily,
+        contains('Plus Jakarta Sans'),
+      );
+      expect(
+        theme.textTheme.titleLarge?.fontFamily,
+        contains('Plus Jakarta Sans'),
+      );
       expect(
         theme.textTheme.bodyMedium?.fontFamily,
-        contains(AppTypography.fontFamily),
+        contains('Plus Jakarta Sans'),
       );
+      expect(
+        theme.textTheme.labelMedium?.fontFamily,
+        contains('Plus Jakarta Sans'),
+      );
+      expect(theme.extension<AppThemeExtension>(), AppThemeExtension.light);
+    });
+
+    test('AppTheme.dark configures dark brightness and dark ThemeExtension',
+        () {
+      final theme = AppTheme.dark;
+      expect(theme.useMaterial3, isTrue);
+      expect(theme.brightness, Brightness.dark);
+      expect(theme.extension<AppThemeExtension>(), AppThemeExtension.dark);
     });
   });
 
   group('Design System Components', () {
-    testWidgets('DesignSystemPlaygroundScreen renders core components', (
+    testWidgets(
+        'DesignSystemPlaygroundScreen renders components and toggles theme', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -46,6 +77,30 @@ void main() {
       expect(find.text('Design System Playground'), findsOneWidget);
       expect(find.text('Primary Action'), findsOneWidget);
       expect(find.text('Secondary Action'), findsOneWidget);
+      expect(find.text('Open Dialog'), findsOneWidget);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Design System Playground'), findsOneWidget);
+    });
+
+    testWidgets('AppPasswordField toggles password visibility', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: AppPasswordField(),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Show password'), findsOneWidget);
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pump();
+      expect(find.byTooltip('Hide password'), findsOneWidget);
     });
 
     testWidgets('ResponsiveContainer constrains content to maxWidth', (

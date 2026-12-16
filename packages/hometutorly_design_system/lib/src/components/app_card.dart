@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../extensions/app_theme_extension.dart';
+import '../radius/app_radius.dart';
+import '../spacing/app_spacing.dart';
+import '../typography/app_typography.dart';
 
 /// Standard surface card with optional header and tap interaction.
 class AppCard extends StatelessWidget {
@@ -14,7 +15,7 @@ class AppCard extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
-    this.backgroundColor = AppColors.surfaceWhite,
+    this.backgroundColor,
     this.onTap,
   });
 
@@ -33,14 +34,15 @@ class AppCard extends StatelessWidget {
   /// Internal padding around the card contents.
   final EdgeInsetsGeometry padding;
 
-  /// Background surface color.
-  final Color backgroundColor;
+  /// Optional background surface color; defaults to theme elevated surface.
+  final Color? backgroundColor;
 
   /// Optional tap callback.
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
     final content = Padding(
       padding: padding,
       child: Column(
@@ -55,10 +57,20 @@ class AppCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (title != null)
-                        Text(title!, style: AppTypography.titleMedium),
+                        Text(
+                          title!,
+                          style: AppTypography.titleMedium.copyWith(
+                            color: themeExt.textPrimary,
+                          ),
+                        ),
                       if (subtitle != null) ...[
                         const SizedBox(height: AppSpacing.xxs),
-                        Text(subtitle!, style: AppTypography.bodySmall),
+                        Text(
+                          subtitle!,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: themeExt.textSecondary,
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -74,10 +86,10 @@ class AppCard extends StatelessWidget {
     );
 
     return Material(
-      color: backgroundColor,
+      color: backgroundColor ?? themeExt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: themeExt.border),
       ),
       child: onTap != null
           ? InkWell(

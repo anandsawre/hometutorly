@@ -5,4 +5,7 @@ import 'package:hometutorly_design_system/hometutorly_design_system.dart';
 abstract final class UserTheme {
   /// Light theme derived from the centralized [AppTheme].
   static ThemeData get light => AppTheme.light;
+
+  /// Dark theme derived from the centralized [AppTheme].
+  static ThemeData get dark => AppTheme.dark;
 }

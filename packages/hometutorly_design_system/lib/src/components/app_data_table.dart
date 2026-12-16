@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_layout_tokens.dart';
-import '../tokens/app_typography.dart';
+import '../extensions/app_theme_extension.dart';
+import '../radius/app_radius.dart';
+import '../typography/app_typography.dart';
 
 /// Responsive horizontally-scrollable data table styled with Home Tutorly tokens.
 class AppDataTable extends StatelessWidget {
@@ -21,21 +21,27 @@ class AppDataTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
+        color: themeExt.surfaceElevated,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: themeExt.border),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            headingRowColor: const WidgetStatePropertyAll(AppColors.surface),
-            headingTextStyle: AppTypography.labelLarge,
-            dataTextStyle: AppTypography.bodyMedium,
+            headingRowColor: WidgetStatePropertyAll(themeExt.brandSurface),
+            headingTextStyle: AppTypography.labelLarge.copyWith(
+              color: themeExt.textPrimary,
+            ),
+            dataTextStyle: AppTypography.bodyMedium.copyWith(
+              color: themeExt.textPrimary,
+            ),
             columns: columns,
             rows: rows,
           ),

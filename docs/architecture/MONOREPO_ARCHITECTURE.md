@@ -6,7 +6,7 @@ Home Tutorly uses a Dart Pub Workspace + Melos monorepo containing two independe
 
 - `apps/user_app`: Parent and Teacher Flutter application.
 - `apps/admin_app`: Administrative Flutter application with header-based navigation.
-- `packages/hometutorly_design_system`: Centralized design tokens, Material 3 theme, Poppins typography, and reusable UI components.
+- `packages/hometutorly_design_system`: Centralized design tokens, Material 3 theme, Plus Jakarta Sans typography, and reusable UI components.
 - `packages/hometutorly_core`: Environment configuration (`EnvConfig`), typed exceptions (`AppException`), and structured logging (`AppLogger`).
 - `packages/hometutorly_models`: Immutable Freezed + JSON Serializable domain models and enums.
 - `packages/hometutorly_api`: Supabase initialization (`SupabaseInitializer`) and configured Dio HTTP client (`DioClientFactory`).
