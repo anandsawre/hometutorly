@@ -95,14 +95,16 @@ class AdminHeaderShell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = AppBreakpoints.isDesktop(width);
 
+    final themeExt = context.appTheme;
+
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(AppDimensions.headerHeight),
         child: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceWhite,
+          decoration: BoxDecoration(
+            color: themeExt.surfaceElevated,
             border: Border(
-              bottom: BorderSide(color: AppColors.border),
+              bottom: BorderSide(color: themeExt.border),
             ),
           ),
           child: SafeArea(
@@ -164,6 +166,9 @@ class AdminHeaderShell extends StatelessWidget {
   }
 
   void _openMobileNav(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final themeExt = context.appTheme;
+
     AppBottomSheet.show<void>(
       context,
       title: 'Admin Navigation',
@@ -175,15 +180,15 @@ class AdminHeaderShell extends StatelessWidget {
               leading: Icon(
                 item.icon,
                 color: item.route == currentRoute
-                    ? AppColors.primary
-                    : AppColors.textSecondary,
+                    ? scheme.primary
+                    : themeExt.textSecondary,
               ),
               title: Text(
                 item.label,
                 style: AppTypography.bodyMedium.copyWith(
                   color: item.route == currentRoute
-                      ? AppColors.primary
-                      : AppColors.textPrimary,
+                      ? scheme.primary
+                      : themeExt.textPrimary,
                   fontWeight: item.route == currentRoute
                       ? FontWeight.w600
                       : FontWeight.w400,
@@ -213,14 +218,17 @@ class _HeaderNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final themeExt = context.appTheme;
+
     return Padding(
       padding: const EdgeInsets.only(right: AppSpacing.xs),
       child: TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(
-          foregroundColor:
-              isActive ? AppColors.primary : AppColors.textSecondary,
-          backgroundColor: isActive ? AppColors.surface : Colors.transparent,
+          foregroundColor: isActive ? scheme.primary : themeExt.textSecondary,
+          backgroundColor:
+              isActive ? themeExt.brandSurface : Colors.transparent,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
@@ -232,7 +240,7 @@ class _HeaderNavButton extends StatelessWidget {
         child: Text(
           item.label,
           style: AppTypography.labelLarge.copyWith(
-            color: isActive ? AppColors.primary : AppColors.textSecondary,
+            color: isActive ? scheme.primary : themeExt.textSecondary,
           ),
         ),
       ),

@@ -10,8 +10,10 @@ class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
     this.controller,
+    this.focusNode,
     this.label,
     this.hintText,
+    this.errorText,
     this.validator,
     this.obscureText = false,
     this.keyboardType,
@@ -25,11 +27,17 @@ class AppTextField extends StatelessWidget {
   /// Optional text editing controller.
   final TextEditingController? controller;
 
+  /// Optional focus node for managing input focus.
+  final FocusNode? focusNode;
+
   /// Optional field label displayed above the input.
   final String? label;
 
   /// Placeholder hint text.
   final String? hintText;
+
+  /// Optional standalone error message displayed below the input.
+  final String? errorText;
 
   /// Form validation callback.
   final FormFieldValidator<String>? validator;
@@ -74,6 +82,7 @@ class AppTextField extends StatelessWidget {
         ],
         TextFormField(
           controller: controller,
+          focusNode: focusNode,
           validator: validator,
           obscureText: obscureText,
           keyboardType: keyboardType,
@@ -83,6 +92,7 @@ class AppTextField extends StatelessWidget {
           style: AppTypography.bodyMedium.copyWith(color: themeExt.textPrimary),
           decoration: InputDecoration(
             hintText: hintText,
+            errorText: errorText,
             hintStyle: AppTypography.bodyMedium.copyWith(
               color: themeExt.textTertiary,
             ),

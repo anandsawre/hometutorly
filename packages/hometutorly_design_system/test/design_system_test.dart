@@ -82,6 +82,62 @@ void main() {
       await tester.tap(find.byType(Switch));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Design System Playground'), findsOneWidget);
+
+      // Verify dialog interaction
+      await tester.ensureVisible(find.text('Open Dialog'));
+      await tester.tap(find.text('Open Dialog'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Sample Dialog'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Verify below-the-fold sections render cleanly when scrolled
+      await tester.scrollUntilVisible(
+        find.text('States & Loaders'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Data Table'), findsOneWidget);
+      expect(find.text('States & Loaders'), findsOneWidget);
+      expect(find.text('Connection issue'), findsOneWidget);
+    });
+
+    testWidgets('Buttons and AppTextField support loading, disabled, and error',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                children: [
+                  PrimaryButton(
+                    label: 'Loading',
+                    onPressed: null,
+                    isLoading: true,
+                  ),
+                  SecondaryButton(label: 'Disabled Secondary', onPressed: null),
+                  AppOutlinedButton(
+                    label: 'Disabled Outlined',
+                    onPressed: null,
+                  ),
+                  AppTextField(
+                    label: 'Disabled Input',
+                    enabled: false,
+                    errorText: 'Sample error',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Disabled Secondary'), findsOneWidget);
+      expect(find.text('Disabled Outlined'), findsOneWidget);
+      expect(find.text('Sample error'), findsOneWidget);
     });
 
     testWidgets('AppPasswordField toggles password visibility', (tester) async {

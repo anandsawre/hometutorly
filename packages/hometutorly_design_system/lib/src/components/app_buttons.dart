@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../colors/app_colors.dart';
+import '../extensions/app_theme_extension.dart';
 import '../radius/app_radius.dart';
 import '../spacing/app_spacing.dart';
 import '../tokens/app_dimensions.dart';
@@ -173,11 +174,19 @@ class AppOutlinedButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final themeExt = context.appTheme;
+    final isDisabled = isLoading || onPressed == null;
+    final foregroundColor =
+        isDisabled ? themeExt.textTertiary : scheme.secondary;
+
     final button = OutlinedButton(
       onPressed: isLoading ? null : onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: scheme.secondary,
-        side: BorderSide(color: scheme.secondary),
+        disabledForegroundColor: themeExt.textTertiary,
+        side: BorderSide(
+          color: isDisabled ? themeExt.border : scheme.secondary,
+        ),
         minimumSize: const Size(0, AppDimensions.buttonHeight),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         shape: RoundedRectangleBorder(
@@ -188,7 +197,7 @@ class AppOutlinedButton extends StatelessWidget {
         label: label,
         icon: icon,
         isLoading: isLoading,
-        foregroundColor: scheme.secondary,
+        foregroundColor: foregroundColor,
       ),
     );
 
