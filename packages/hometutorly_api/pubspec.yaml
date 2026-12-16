@@ -1,0 +1,25 @@
+name: hometutorly_api
+description: Supabase initialization and Dio HTTP client foundation for Home Tutorly.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  dio: ^5.7.0
+  flutter:
+    sdk: flutter
+  hometutorly_core:
+    path: ../hometutorly_core
+  hometutorly_utils:
+    path: ../hometutorly_utils
+  supabase_flutter: ^2.8.0
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter

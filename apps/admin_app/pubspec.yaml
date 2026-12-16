@@ -1,0 +1,38 @@
+name: admin_app
+description: Home Tutorly Admin Application with responsive header-based navigation.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.0
+  hometutorly_api:
+    path: ../../packages/hometutorly_api
+  hometutorly_auth:
+    path: ../../packages/hometutorly_auth
+  hometutorly_core:
+    path: ../../packages/hometutorly_core
+  hometutorly_design_system:
+    path: ../../packages/hometutorly_design_system
+  hometutorly_models:
+    path: ../../packages/hometutorly_models
+  hometutorly_routing:
+    path: ../../packages/hometutorly_routing
+  hometutorly_utils:
+    path: ../../packages/hometutorly_utils
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

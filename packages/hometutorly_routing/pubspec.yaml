@@ -1,0 +1,25 @@
+name: hometutorly_routing
+description: Shared GoRouter utilities, route constants, and error screens for Home Tutorly.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.24.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.0
+  hometutorly_auth:
+    path: ../hometutorly_auth
+  hometutorly_design_system:
+    path: ../hometutorly_design_system
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter

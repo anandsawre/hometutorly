@@ -1,0 +1,8 @@
+import 'package:flutter/material.dart';
+import 'package:hometutorly_design_system/hometutorly_design_system.dart';
+
+/// Theme configuration for the Home Tutorly User Application.
+abstract final class UserTheme {
+  /// Light theme derived from the centralized [AppTheme].
+  static ThemeData get light => AppTheme.light;
+}

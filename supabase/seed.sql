@@ -1,0 +1,3 @@
+-- Home Tutorly — Development Seed Template
+-- Intentionally left without speculative domain tables.
+-- Add idempotent development seed statements here once schema migrations are approved.

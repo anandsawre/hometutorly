@@ -1,0 +1,39 @@
+name: hometutorly_monorepo
+
+packages:
+  - apps/*
+  - packages/*
+
+command:
+  bootstrap:
+    usePubspecOverrides: true
+    runPubGetInParallel: true
+
+scripts:
+  get:
+    run: melos bootstrap
+    description: Bootstrap all packages and apps in the monorepo.
+
+  analyze:
+    run: melos exec -- flutter analyze --fatal-infos
+    description: Run Flutter/Dart static analysis across all packages and apps.
+
+  format:
+    run: dart format --output=none --set-exit-if-changed .
+    description: Verify Dart formatting across the entire repository.
+
+  format:fix:
+    run: dart format .
+    description: Format all Dart files in the repository.
+
+  test:
+    run: melos exec --dir-exists="test" -- flutter test
+    description: Run tests across all packages and apps that have a test directory.
+
+  build_runner:
+    run: melos exec --depends-on="build_runner" -- dart run build_runner build --delete-conflicting-outputs
+    description: Run code generation in all packages depending on build_runner.
+
+  clean:
+    run: melos exec -- flutter clean
+    description: Clean build artifacts in all packages and apps.
