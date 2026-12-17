@@ -1,0 +1,15 @@
+# Home Tutorly — Critical Issues Identified & Corrected (V1.1)
+
+| ID | Severity | Component | V1.0 Issue | V1.1 Fix |
+|---|---|---|---|---|
+| **CRIT-01** | Critical | `profiles` | `email` was `NOT NULL`, which fails for Phone OTP users who have no email in `auth.users`. | Made `email` nullable `UNIQUE`, kept `phone` nullable `UNIQUE`, added `CHECK (email IS NOT NULL OR phone IS NOT NULL)`. |
+| **CRIT-02** | Critical | `backends / migrations` | `0004` (`teacher_unlocks`) referenced `payment_orders(id)` defined in `0005`, causing a forward-reference migration failure. | Reordered: `payment_orders` in `0004_payments_and_orders.sql`, `matches` + `teacher_unlocks` in `0005_matching_and_unlocks.sql`. |
+| **CRIT-03** | Critical | RLS (`profiles`, `teacher_profiles`) | RLS `UPDATE` policies allow row updates by owner, which would allow a user to set `profiles.status = 'active'` or a teacher to set `verification_status = 'approved'` without column guards. | Added `BEFORE UPDATE` trigger guards that reject changes to `status`, `verification_status`, `verified_at`, `verified_by` unless `is_admin()` or `service_role`. |
+| **CRIT-04** | Critical | RLS (`conversation_participants`) | Self-referential `EXISTS` on `conversation_participants` inside its own `SELECT` policy causes PostgreSQL infinite recursion (`42P17`). | Introduced `SECURITY DEFINER` `public.is_conversation_participant(uuid)` with `SET search_path = public`. |
+| **CRIT-05** | High | `matches` | Multi-role user (`parent` + `teacher`) could be matched with themselves. | Added `CHECK (parent_id <> teacher_id)` on `matches` and `CHECK (reviewer_id <> reviewee_id)` on `reviews`. |
+| **CRIT-06** | High | `hometutorly_models` | `UserRole` enum lacks `super_admin`; `AppUser` assumes non-null `email` and single `role`. | Documented V1.1 model update (`UserRole.superAdmin`, nullable `email`/`phone`, `List<UserRole> roles`). |
+| **CRIT-07** | High | Spatial Search | `DATABASE_SCHEMA.md` referenced `ll_to_earth` without declaring `cube`/`earthdistance` or PostGIS columns. | Standardized on `postgis` extension + `geography(Point, 4326)` columns + `GIST` indexes. |
+| **CRIT-08** | Medium | `payment_*` & `refunds` | Missing positive-amount `CHECK` constraints (`amount_minor > 0`). | Added `CHECK (amount_minor > 0)` and `CHECK (budget_max >= budget_min)` / `CHECK (hourly_rate_max >= hourly_rate_min)`. |
+| **CRIT-09** | Medium | `supabase/config.toml` | Local Postgres `major_version = 15` mismatches remote Postgres `17.12.0.009`. | Documented updating `major_version = 17` before `supabase start`. |
+| **CRIT-10** | Medium | `profiles.active_user_role` | User could set `active_user_role = 'admin'` in `profiles` if unvalidated. | Trigger guard restricts `active_user_role` to `'parent'` or `'teacher'` (and only if the user holds that role in `user_roles`). |
+| **CRIT-11** | Low | Docs | Duplicate `SUPABASE_SETUP.md` in `docs/database/` and `docs/development/`. | Consolidated into `docs/development/SUPABASE_SETUP_V1.1.md`. |
