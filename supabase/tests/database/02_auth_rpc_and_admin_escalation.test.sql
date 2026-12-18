@@ -1,24 +1,32 @@
--- Authored (Not Yet Executed — pending 0001-0007 migrations)
+-- V1.5.1 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: Unauthorized RPC execution, suspended account blocks, unlocked vs locked contact access,
 -- role escalation, limited admin -> super_admin block, and admin permission enforcement.
 BEGIN;
-SELECT plan(10);
+SELECT plan(12);
 
-INSERT INTO auth.users (id, email) VALUES
-  ('11111111-1111-1111-1111-111111111111', 'parent_a@test.local'),
-  ('33333333-3333-3333-3333-333333333333', 'teacher_a@test.local'),
-  ('44444444-4444-4444-4444-444444444444', 'teacher_b@test.local'),
-  ('55555555-5555-5555-5555-555555555555', 'suspended@test.local'),
-  ('66666666-6666-6666-6666-666666666666', 'limited_admin@test.local')
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) VALUES
+  ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'parent_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333', 'authenticated', 'authenticated', 'teacher_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-4444-444444444444', 'authenticated', 'authenticated', 'teacher_b@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '55555555-5555-5555-5555-555555555555', 'authenticated', 'authenticated', 'suspended@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666666', 'authenticated', 'authenticated', 'limited_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
+-- Use ON CONFLICT DO UPDATE so auth.users AFTER INSERT trigger does not leave status='active' or phone=NULL
 INSERT INTO public.profiles (id, email, phone, full_name, status) VALUES
   ('11111111-1111-1111-1111-111111111111', 'parent_a@test.local', '+919800000001', 'Parent A', 'active'),
   ('33333333-3333-3333-3333-333333333333', 'teacher_a@test.local', '+919800000003', 'Teacher A', 'active'),
   ('44444444-4444-4444-4444-444444444444', 'teacher_b@test.local', '+919800000004', 'Teacher B', 'active'),
   ('55555555-5555-5555-5555-555555555555', 'suspended@test.local', '+919800000005', 'Suspended User', 'suspended'),
   ('66666666-6666-6666-6666-666666666666', 'limited_admin@test.local', NULL, 'Limited Admin', 'active')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  email = EXCLUDED.email,
+  phone = EXCLUDED.phone,
+  full_name = EXCLUDED.full_name,
+  status = EXCLUDED.status;
 
 INSERT INTO public.user_roles (user_id, role) VALUES
   ('11111111-1111-1111-1111-111111111111', 'parent'),
@@ -63,12 +71,13 @@ SELECT throws_ok(
 );
 RESET ROLE;
 
--- 2. Teacher A cannot access locked contact before teacher_unlocks exists
+-- 2. Teacher A cannot access locked contact before teacher_unlocks exists (raises 42501)
 SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.role = 'authenticated';
 SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 SELECT throws_ok(
   $$ SELECT * FROM public.get_unlocked_parent_contact('bbbb1111-1111-1111-1111-111111111111') $$,
-  NULL,
+  '42501',
   NULL,
   'Teacher A cannot access locked contact before unlock exists'
 );
@@ -78,6 +87,7 @@ RESET ROLE;
 INSERT INTO public.teacher_unlocks (match_id, teacher_id, payment_order_id, purpose) VALUES
   ('bbbb1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'cccc2222-2222-2222-2222-222222222222', 'contact_unlock');
 SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.role = 'authenticated';
 SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 SELECT is(
   (SELECT count(*)::int FROM public.get_unlocked_parent_contact('bbbb1111-1111-1111-1111-111111111111')),
@@ -85,33 +95,33 @@ SELECT is(
   'Teacher A can access Parent A contact after valid unlock'
 );
 
--- 4. Teacher B cannot access Teacher A unlocked match contact
+-- 4. Teacher B cannot access Teacher A unlocked match contact (raises 42501)
 SET LOCAL request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 SELECT throws_ok(
   $$ SELECT * FROM public.get_unlocked_parent_contact('bbbb1111-1111-1111-1111-111111111111') $$,
-  NULL,
+  '42501',
   NULL,
   'Non-matching Teacher B cannot access Teacher A unlocked contact'
 );
 
--- 5. Suspended user cannot access even their own unlocked contact
+-- 5. Suspended user cannot access even their own unlocked contact (raises 42501)
 SET LOCAL request.jwt.claim.sub = '55555555-5555-5555-5555-555555555555';
 SELECT throws_ok(
   $$ SELECT * FROM public.get_unlocked_parent_contact('bbbb2222-2222-2222-2222-222222222222') $$,
-  NULL,
+  '42501',
   NULL,
   'Suspended user must be denied contact RPC'
 );
 
--- 6. Normal user cannot escalate profiles.status
+-- 6. Normal/suspended user cannot escalate profiles.status (trg_profiles_guard raises 42501)
 SELECT throws_ok(
   $$ UPDATE public.profiles SET status = 'active' WHERE id = '55555555-5555-5555-5555-555555555555' $$,
-  NULL,
+  '42501',
   NULL,
   'Non-admin user cannot modify profiles.status'
 );
 
--- 7. Normal user cannot assign themselves admin role
+-- 7. Normal user cannot assign themselves admin role (RLS 42501)
 SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 SELECT throws_ok(
   $$ INSERT INTO public.user_roles (user_id, role) VALUES ('33333333-3333-3333-3333-333333333333', 'admin') $$,
@@ -120,15 +130,15 @@ SELECT throws_ok(
   'Normal user cannot assign admin role'
 );
 
--- 8. Teacher cannot self-approve verification_status
+-- 8. Teacher cannot self-approve verification_status (trg_teacher_profiles_guard raises 42501)
 SELECT throws_ok(
   $$ UPDATE public.teacher_profiles SET verification_status = 'approved' WHERE user_id = '33333333-3333-3333-3333-333333333333' $$,
-  NULL,
+  '42501',
   NULL,
   'Teacher cannot self-approve verification_status'
 );
 
--- 9. Limited admin cannot grant super_admin role
+-- 9. Limited admin cannot grant super_admin role (RLS 42501)
 SET LOCAL request.jwt.claim.sub = '66666666-6666-6666-6666-666666666666';
 SELECT throws_ok(
   $$ INSERT INTO public.user_roles (user_id, role) VALUES ('66666666-6666-6666-6666-666666666666', 'super_admin') $$,
@@ -137,13 +147,29 @@ SELECT throws_ok(
   'Limited admin cannot become super_admin'
 );
 
--- 10. Limited admin without teachers.verify permission cannot approve existing teacher_documents row
+-- 10. Limited admin cannot self-grant teachers.verify in admin_permissions (RLS 42501)
+SELECT throws_ok(
+  $$ INSERT INTO public.admin_permissions (user_id, permission_key)
+     VALUES ('66666666-6666-6666-6666-666666666666', 'teachers.verify') $$,
+  '42501',
+  NULL,
+  'Limited admin cannot self-grant teachers.verify permission'
+);
+
+-- 11. Limited admin without teachers.verify permission cannot approve existing teacher_documents row
 SELECT is_empty(
   $$ UPDATE public.teacher_documents SET status = 'approved'
      WHERE id = '77771111-1111-1111-1111-111111111111' RETURNING id $$,
   'Limited admin without teachers.verify permission cannot approve teacher_documents'
 );
+
+-- 12. Verify teacher_documents row remained pending
 RESET ROLE;
+SELECT is(
+  (SELECT status::text FROM public.teacher_documents WHERE id = '77771111-1111-1111-1111-111111111111'),
+  'pending',
+  'teacher_documents status must remain pending after denied limited_admin update'
+);
 
 SELECT * FROM finish();
 ROLLBACK;

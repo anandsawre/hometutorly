@@ -1,21 +1,29 @@
--- Authored (Not Yet Executed — pending 0001-0007 migrations)
+-- V1.5.1 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: Client idempotency key uniqueness, duplicate active order prevention, unpaid unlock block,
+-- webhook RPC execution permissions (anon/authenticated denied, service_role allowed),
 -- amount/currency mismatch rejection, atomic capture+unlock, duplicate webhook idempotency,
--- failed/interrupted webhook recovery, refund over-capture block, and refund.transaction_id immutability.
+-- out-of-order order.paid handling, failed/interrupted webhook recovery,
+-- teacher_unlocks immutability, refund over-capture block, and refund.transaction_id immutability.
 BEGIN;
-SELECT plan(11);
+SELECT plan(15);
 
-INSERT INTO auth.users (id, email) VALUES
-  ('11111111-1111-1111-1111-111111111111', 'parent_a@test.local'),
-  ('33333333-3333-3333-3333-333333333333', 'teacher_a@test.local'),
-  ('66666666-6666-6666-6666-666666666666', 'admin@test.local')
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) VALUES
+  ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'parent_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333', 'authenticated', 'authenticated', 'teacher_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666666', 'authenticated', 'authenticated', 'admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, email, full_name, status) VALUES
   ('11111111-1111-1111-1111-111111111111', 'parent_a@test.local', 'Parent A', 'active'),
   ('33333333-3333-3333-3333-333333333333', 'teacher_a@test.local', 'Teacher A', 'active'),
   ('66666666-6666-6666-6666-666666666666', 'admin@test.local', 'Admin', 'active')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  email = EXCLUDED.email,
+  full_name = EXCLUDED.full_name,
+  status = EXCLUDED.status;
 
 INSERT INTO public.user_roles (user_id, role) VALUES
   ('11111111-1111-1111-1111-111111111111', 'parent'),
@@ -27,21 +35,21 @@ INSERT INTO public.teacher_profiles (user_id, verification_status) VALUES ('3333
 INSERT INTO public.parent_addresses (id, parent_id, address_line_1, city, state, postal_code, latitude, longitude) VALUES
   ('a1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '101 A St', 'Delhi', 'DL', '110001', 28.6139, 77.2090);
 
+-- Three requirements & matches so uq_matches_req_teacher is respected across test scenarios
 INSERT INTO public.tuition_requirements (id, parent_id, address_id, student_grade, status) VALUES
-  ('aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 10', 'open');
+  ('aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 10', 'open'),
+  ('aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 11', 'open'),
+  ('aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 12', 'open');
 
 INSERT INTO public.matches (id, requirement_id, parent_id, teacher_id, status) VALUES
-  ('bbbb1111-1111-1111-1111-111111111111', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
-
--- Use a second requirement for second match so uq_matches_req_teacher is respected
-INSERT INTO public.tuition_requirements (id, parent_id, address_id, student_grade, status) VALUES
-  ('aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 11', 'open');
-INSERT INTO public.matches (id, requirement_id, parent_id, teacher_id, status) VALUES
-  ('bbbb3333-3333-3333-3333-333333333333', 'aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
+  ('bbbb1111-1111-1111-1111-111111111111', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
+  ('bbbb3333-3333-3333-3333-333333333333', 'aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
+  ('bbbb4444-4444-4444-4444-444444444444', 'aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
 
 INSERT INTO public.payment_orders (id, user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, gateway_order_id, status) VALUES
   ('dddd1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'bbbb1111-1111-1111-1111-111111111111', 'contact_unlock', 'client_key_1', 19900, 'INR', 'razorpay', 'order_rzp_1', 'created'),
-  ('dddd2222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'bbbb3333-3333-3333-3333-333333333333', 'contact_unlock', 'client_key_2', 19900, 'INR', 'razorpay', 'order_rzp_2', 'captured');
+  ('dddd2222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'bbbb3333-3333-3333-3333-333333333333', 'contact_unlock', 'client_key_2', 19900, 'INR', 'razorpay', 'order_rzp_2', 'captured'),
+  ('dddd3333-3333-3333-3333-333333333333', '33333333-3333-3333-3333-333333333333', 'bbbb4444-4444-4444-4444-444444444444', 'contact_unlock', 'client_key_3', 19900, 'INR', 'razorpay', 'order_rzp_3', 'created');
 
 INSERT INTO public.payment_transactions (id, order_id, gateway_payment_id, amount_minor, status) VALUES
   ('eeee2222-2222-2222-2222-222222222222', 'dddd2222-2222-2222-2222-222222222222', 'pay_rzp_existing', 19900, 'captured');
@@ -67,61 +75,103 @@ SELECT throws_ok(
   'Second active order for same match must be rejected by uq_payment_orders_active_match'
 );
 
--- 3. Unpaid payment_order cannot authorize teacher_unlocks
+-- 3. Unpaid payment_order cannot authorize teacher_unlocks (trg_teacher_unlocks_verify_captured raises 23514)
 SELECT throws_ok(
   $$ INSERT INTO public.teacher_unlocks (match_id, teacher_id, payment_order_id, purpose)
      VALUES ('bbbb1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'dddd1111-1111-1111-1111-111111111111', 'contact_unlock') $$,
-  NULL,
+  '23514',
   NULL,
   'Unpaid payment order must not authorize contact unlock'
 );
 
--- 4. Mismatched captured amount in webhook is rejected
+-- 4. anon cannot execute process_razorpay_capture_webhook
+SET LOCAL ROLE anon;
+SELECT throws_ok(
+  $$ SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_anon', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb) $$,
+  '42501',
+  NULL,
+  'anon role must not execute process_razorpay_capture_webhook'
+);
+RESET ROLE;
+
+-- 5. authenticated cannot execute process_razorpay_capture_webhook
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.role = 'authenticated';
+SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+SELECT throws_ok(
+  $$ SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_auth', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb) $$,
+  '42501',
+  NULL,
+  'authenticated role must not execute process_razorpay_capture_webhook'
+);
+RESET ROLE;
+
+-- Execute webhook and refund tests under service_role
+SET LOCAL ROLE service_role;
+
+-- 6. Mismatched captured amount in webhook is rejected (23514)
 SELECT throws_ok(
   $$ SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_wrong_amt', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 100, 'INR', '{}'::jsonb) $$,
-  NULL,
+  '23514',
   NULL,
   'Webhook with mismatched captured amount must be rejected'
 );
 
--- 5. Mismatched currency in webhook is rejected
+-- 7. Mismatched currency in webhook is rejected (23514)
 SELECT throws_ok(
   $$ SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_wrong_curr', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 19900, 'USD', '{}'::jsonb) $$,
-  NULL,
+  '23514',
   NULL,
   'Webhook with non-INR currency must be rejected'
 );
 
--- 6. Valid webhook atomically captures order and creates teacher_unlocks
-SELECT lives_ok(
-  $$ SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_valid_1', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb) $$,
-  'Valid webhook capture succeeds atomically'
+-- 8. Valid payment.captured webhook atomically captures order_rzp_1 and returns processed
+SELECT is(
+  (SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_valid_1', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb)),
+  'processed',
+  'Valid payment.captured webhook returns processed'
 );
 
--- 7. Duplicate webhook event_id returns duplicate_ignored
+-- 9. Duplicate webhook event_id returns duplicate_ignored
 SELECT is(
   (SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_valid_1', 'payment.captured', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb)),
   'duplicate_ignored',
   'Duplicate webhook event_id must return duplicate_ignored'
 );
 
--- 8. Interrupted/failed webhook (processed_at IS NULL) can be replayed safely
-INSERT INTO public.payment_webhooks (gateway, event_id, event_type, payload, status, processed_at)
-VALUES ('razorpay', 'evt_interrupted_1', 'order.paid', '{}'::jsonb, 'failed', NULL);
-SELECT lives_ok(
-  $$ SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_interrupted_1', 'order.paid', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb) $$,
-  'Interrupted webhook with processed_at IS NULL can be recovered cleanly'
+-- 10. Out-of-order order.paid event for already-captured order_rzp_1 returns already_captured
+SELECT is(
+  (SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_order_paid_late', 'order.paid', 'order_rzp_1', 'pay_rzp_1', 19900, 'INR', '{}'::jsonb)),
+  'already_captured',
+  'Out-of-order order.paid on captured order returns already_captured'
 );
 
--- 9. teacher_unlocks is immutable (DELETE rejected)
+-- 11. Duplicate and out-of-order events did not create duplicate transactions or unlocks
+SELECT is(
+  (SELECT count(*)::int FROM public.payment_transactions WHERE order_id = 'dddd1111-1111-1111-1111-111111111111')
+  + (SELECT count(*)::int FROM public.teacher_unlocks WHERE match_id = 'bbbb1111-1111-1111-1111-111111111111'),
+  2,
+  'Exactly 1 payment_transaction and 1 teacher_unlock exist for order_rzp_1'
+);
+
+-- 12. Interrupted/failed webhook (status='failed', processed_at IS NULL) on uncaptured order_rzp_3 replays cleanly
+INSERT INTO public.payment_webhooks (gateway, event_id, event_type, payload, status, processed_at)
+VALUES ('razorpay', 'evt_interrupted_1', 'order.paid', '{}'::jsonb, 'failed', NULL);
+SELECT is(
+  (SELECT public.process_razorpay_capture_webhook('razorpay', 'evt_interrupted_1', 'order.paid', 'order_rzp_3', 'pay_rzp_3', 19900, 'INR', '{}'::jsonb)),
+  'processed',
+  'Interrupted/failed webhook with processed_at IS NULL replays cleanly on uncaptured order'
+);
+
+-- 13. teacher_unlocks is immutable (DELETE rejected with 42501)
 SELECT throws_ok(
   $$ DELETE FROM public.teacher_unlocks WHERE match_id = 'bbbb1111-1111-1111-1111-111111111111' $$,
-  NULL,
+  '42501',
   NULL,
   'teacher_unlocks must be immutable against DELETE'
 );
 
--- 10. Refund exceeding remaining captured balance (19900 - 5000 = 14900) is rejected
+-- 14. Refund exceeding remaining captured balance (19900 - 5000 = 14900) is rejected (23514)
 SELECT throws_ok(
   $$ INSERT INTO public.refunds (transaction_id, requested_by, amount_minor, reason, status)
      VALUES ('eeee2222-2222-2222-2222-222222222222', '66666666-6666-6666-6666-666666666666', 15000, 'Over-refund', 'requested') $$,
@@ -130,14 +180,16 @@ SELECT throws_ok(
   'Refund exceeding remaining captured balance must be rejected'
 );
 
--- 11. Changing refunds.transaction_id to a distinct UUID is rejected (immutable)
+-- 15. Changing refunds.transaction_id to another existing captured transaction is rejected (23514)
 SELECT throws_ok(
-  $$ UPDATE public.refunds SET transaction_id = 'eeee1111-1111-1111-1111-111111111111'
+  $$ UPDATE public.refunds
+     SET transaction_id = (SELECT id FROM public.payment_transactions WHERE gateway_payment_id = 'pay_rzp_1')
      WHERE id = '99991111-1111-1111-1111-111111111111' $$,
   '23514',
   NULL,
   'refunds.transaction_id must be immutable on UPDATE'
 );
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
