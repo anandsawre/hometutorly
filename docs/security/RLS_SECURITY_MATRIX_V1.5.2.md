@@ -53,6 +53,7 @@ Every `SECURITY DEFINER` function:
 | `public.trg_teacher_unlocks_immutable()` | `postgres` | `''` | **Trigger Only** (`REVOKE ALL FROM PUBLIC, anon, authenticated`) | Blocks `UPDATE`/`DELETE` on `public.teacher_unlocks` (`42501`). |
 | `public.trg_refunds_validate_total()` | `postgres` | `''` | **Trigger Only** (`REVOKE ALL FROM PUBLIC, anon, authenticated`) | Locks `payment_transactions` `FOR UPDATE`, enforces `transaction_id` immutability, validates `captured` cap (`23514`). |
 | `public.trg_audit_sensitive_role_change()` | `postgres` | `''` | **Trigger Only** (`REVOKE ALL FROM PUBLIC, anon, authenticated`) | Logs all `INSERT`/`UPDATE`/`DELETE` on `user_roles` and `admin_permissions` into `public.admin_audit_logs`. |
+| `public.trg_admin_audit_logs_immutable()` | `postgres` | `''` | **Trigger Only** (`REVOKE ALL FROM PUBLIC, anon, authenticated`) | Rejects `UPDATE`/`DELETE` on `public.admin_audit_logs` even for `service_role` (`42501`). |
 
 ---
 
@@ -79,6 +80,7 @@ Column-level `GRANT`s are backed by `BEFORE UPDATE` triggers (for non-`service_r
 - **`public.conversation_participants` (`trg_conversation_participants_guard`):** Rejects any change to `conversation_id`, `user_id`, `joined_at` (`42501`); only `last_read_at` may change.
 - **`public.notifications` (`trg_notifications_guard`):** Rejects any change to `id`, `user_id`, `type`, `title`, `body`, `data`, `created_at` (`42501`); only `read_at` may change.
 - **`public.user_roles` & `public.admin_permissions` (`trg_audit_sensitive_role_change`, `0006`):** `AFTER INSERT OR UPDATE OR DELETE` writes an immutable record into `public.admin_audit_logs` (`action`, `target_table`, `target_id`, `actor_id = COALESCE(auth.uid(), NEW.granted_by, OLD.granted_by, NEW.user_id, OLD.user_id)`, `metadata` containing old/new role or permission key and `'system_bootstrap'` flag when `auth.uid() IS NULL`).
+- **`public.admin_audit_logs` (`trg_admin_audit_logs_immutable`, `0006`):** `BEFORE UPDATE OR DELETE` rejects all modifications (`42501`), ensuring audit rows cannot be modified or deleted even by `super_admin` or `service_role`.
 
 ### 3C. Authoritative 30-Table RLS Policy Matrix (`authenticated`)
 
@@ -112,7 +114,7 @@ Column-level `GRANT`s are backed by `BEFORE UPDATE` triggers (for non-`service_r
 | 26 | G | `notifications` | `SELECT, UPDATE(read_at), DELETE` | `user_id = auth.uid()` | **DENY** (`service_role` / Trigger) | `user_id = auth.uid()` (`read_at` only + guard trigger) | `user_id = auth.uid()` |
 | 27 | H | `support_tickets` | `SELECT, INSERT, UPDATE` | `user_id = auth.uid()` OR `has_admin_permission('support.manage')` | `user_id = auth.uid()` | `has_admin_permission('support.manage')` | **DENY ALL** |
 | 28 | H | `reviews` | `SELECT, INSERT, UPDATE` | `is_published = true` OR `reviewer_id = auth.uid()` OR `is_admin()` | `reviewer_id = auth.uid()` AND verified match participant | `has_admin_permission('reviews.moderate')` | `has_role('super_admin')` |
-| 29 | H | `admin_audit_logs` | `SELECT` | `is_admin()` | **DENY** (`service_role` / Trigger) | **DENY ALL** | **DENY ALL** |
+| 29 | H | `admin_audit_logs` | `SELECT` | `is_admin()` | **DENY** (`service_role` / Trigger) | **DENY ALL** (trigger immutable) | **DENY ALL** (trigger immutable) |
 | 30 | H | `system_settings` | `SELECT, INSERT, UPDATE, DELETE` | `is_admin()` | `has_role('super_admin')` | `has_role('super_admin')` | `has_role('super_admin')` |
 
 ---

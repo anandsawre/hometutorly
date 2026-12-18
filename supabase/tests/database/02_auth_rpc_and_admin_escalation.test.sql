@@ -1,9 +1,9 @@
 -- V1.5.2 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: Unauthorized RPC execution, suspended account blocks, unlocked vs locked contact access,
 -- role escalation via INSERT and UPDATE, limited admin -> super_admin block, admin permission enforcement,
--- and audit logging of sensitive role/permission changes in admin_audit_logs.
+-- role/permission grant & revocation audit logging, and admin_audit_logs immutability.
 BEGIN;
-SELECT plan(15);
+SELECT plan(25);
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -189,7 +189,7 @@ SELECT is(
   'teacher_documents status must remain pending after denied limited_admin update'
 );
 
--- 15. Sensitive role/permission grant by super_admin is audited in admin_audit_logs
+-- 15. Permission grant by super_admin is audited in admin_audit_logs
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.role = 'authenticated';
 SET LOCAL request.jwt.claim.sub = '88888888-8888-8888-8888-888888888888';
@@ -201,7 +201,114 @@ SELECT is(
    WHERE actor_id = '88888888-8888-8888-8888-888888888888'
      AND target_table = 'admin_permissions'),
   1,
-  'Super admin permission grant must create an immutable admin_audit_logs record'
+  'Super admin permission grant must create an admin_audit_logs record'
+);
+
+-- 16. Permission revocation by super_admin is audited in admin_audit_logs
+DELETE FROM public.admin_permissions
+WHERE user_id = '66666666-6666-6666-6666-666666666666'
+  AND permission_key = 'support.manage';
+SELECT is(
+  (SELECT count(*)::int
+   FROM public.admin_audit_logs
+   WHERE actor_id = '88888888-8888-8888-8888-888888888888'
+     AND target_table = 'admin_permissions'),
+  2,
+  'Super admin permission revocation must create an admin_audit_logs record'
+);
+
+-- 17. Role assignment by super_admin is audited in admin_audit_logs
+INSERT INTO public.user_roles (user_id, role, granted_by)
+VALUES ('44444444-4444-4444-4444-444444444444', 'admin', '88888888-8888-8888-8888-888888888888');
+SELECT is(
+  (SELECT count(*)::int
+   FROM public.admin_audit_logs
+   WHERE actor_id = '88888888-8888-8888-8888-888888888888'
+     AND target_table = 'user_roles'),
+  1,
+  'Super admin role assignment must create an admin_audit_logs record'
+);
+
+-- 18. Role revocation by super_admin is audited in admin_audit_logs
+UPDATE public.user_roles
+SET revoked_at = now()
+WHERE user_id = '44444444-4444-4444-4444-444444444444'
+  AND role = 'admin'
+  AND revoked_at IS NULL;
+SELECT is(
+  (SELECT count(*)::int
+   FROM public.admin_audit_logs
+   WHERE actor_id = '88888888-8888-8888-8888-888888888888'
+     AND target_table = 'user_roles'),
+  2,
+  'Super admin role revocation must create an admin_audit_logs record'
+);
+
+-- 19. Limited admin cannot INSERT into admin_audit_logs
+SET LOCAL request.jwt.claim.sub = '66666666-6666-6666-6666-666666666666';
+SELECT throws_ok(
+  $$ INSERT INTO public.admin_audit_logs (actor_id, action, target_table, target_id)
+     VALUES ('66666666-6666-6666-6666-666666666666', 'fake', 'user_roles', '44444444-4444-4444-4444-444444444444') $$,
+  '42501',
+  NULL,
+  'Limited admin cannot insert into admin_audit_logs'
+);
+
+-- 20. Limited admin cannot UPDATE existing admin_audit_logs
+SELECT throws_ok(
+  $$ UPDATE public.admin_audit_logs SET action = 'tampered'
+     WHERE actor_id = '88888888-8888-8888-8888-888888888888' $$,
+  '42501',
+  NULL,
+  'Limited admin cannot update admin_audit_logs'
+);
+
+-- 21. Limited admin cannot DELETE existing admin_audit_logs
+SELECT throws_ok(
+  $$ DELETE FROM public.admin_audit_logs
+     WHERE actor_id = '88888888-8888-8888-8888-888888888888' $$,
+  '42501',
+  NULL,
+  'Limited admin cannot delete admin_audit_logs'
+);
+
+-- 22. Super admin cannot UPDATE existing admin_audit_logs
+SET LOCAL request.jwt.claim.sub = '88888888-8888-8888-8888-888888888888';
+SELECT throws_ok(
+  $$ UPDATE public.admin_audit_logs SET action = 'tampered'
+     WHERE actor_id = '88888888-8888-8888-8888-888888888888' $$,
+  '42501',
+  NULL,
+  'Super admin cannot update existing admin_audit_logs'
+);
+
+-- 23. Super admin cannot DELETE existing admin_audit_logs
+SELECT throws_ok(
+  $$ DELETE FROM public.admin_audit_logs
+     WHERE actor_id = '88888888-8888-8888-8888-888888888888' $$,
+  '42501',
+  NULL,
+  'Super admin cannot delete existing admin_audit_logs'
+);
+RESET ROLE;
+
+-- 24. service_role cannot UPDATE existing admin_audit_logs (trg_admin_audit_logs_immutable)
+SET LOCAL ROLE service_role;
+SELECT throws_ok(
+  $$ UPDATE public.admin_audit_logs SET action = 'tampered'
+     WHERE actor_id = '88888888-8888-8888-8888-888888888888' $$,
+  '42501',
+  NULL,
+  'service_role cannot update existing admin_audit_logs'
+);
+
+-- 25. service_role cannot DELETE existing admin_audit_logs (trg_admin_audit_logs_immutable)
+SELECT throws_ok(
+  $$ DELETE FROM public.admin_audit_logs
+     WHERE actor_id = '88888888-8888-8888-8888-888888888888' $$,
+  '42501',
+  NULL,
+  'service_role cannot delete existing admin_audit_logs'
 );
 RESET ROLE;
 

@@ -1,15 +1,18 @@
 -- V1.5.2 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: All 30 intended public tables (relkind IN ('r','p'), excluding partitions and extension tables)
 -- have RLS enabled, Parent/Teacher ownership isolation, composite FKs, self-match guard,
--- column-level UPDATE guards, chat/notification isolation, and storage bucket ownership + approved doc lock.
+-- column-level UPDATE guards, chat/notification isolation, storage bucket ownership + approved doc lock,
+-- authorized verification admin access, and SECURITY DEFINER/schema anti-shadowing catalog invariants.
 BEGIN;
-SELECT plan(18);
+SELECT plan(29);
 
 -- Deterministic fixture UUIDs
 -- Parent A: 11111111-1111-1111-1111-111111111111
 -- Parent B: 22222222-2222-2222-2222-222222222222
 -- Teacher A: 33333333-3333-3333-3333-333333333333
 -- Teacher B (outsider): 44444444-4444-4444-4444-444444444444
+-- Limited Admin (no teachers.verify): 66666666-6666-6666-6666-666666666666
+-- Verification Admin (has teachers.verify): 77777777-7777-7777-7777-777777777777
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -18,14 +21,18 @@ INSERT INTO auth.users (
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'parent_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('00000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222', 'authenticated', 'authenticated', 'parent_b@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('00000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333', 'authenticated', 'authenticated', 'teacher_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
-  ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-4444-444444444444', 'authenticated', 'authenticated', 'teacher_b@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
+  ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-4444-444444444444', 'authenticated', 'authenticated', 'teacher_b@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666666', 'authenticated', 'authenticated', 'limited_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '77777777-7777-7777-7777-777777777777', 'authenticated', 'authenticated', 'verify_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, email, full_name, status) VALUES
   ('11111111-1111-1111-1111-111111111111', 'parent_a@test.local', 'Parent A', 'active'),
   ('22222222-2222-2222-2222-222222222222', 'parent_b@test.local', 'Parent B', 'active'),
   ('33333333-3333-3333-3333-333333333333', 'teacher_a@test.local', 'Teacher A', 'active'),
-  ('44444444-4444-4444-4444-444444444444', 'teacher_b@test.local', 'Teacher B', 'active')
+  ('44444444-4444-4444-4444-444444444444', 'teacher_b@test.local', 'Teacher B', 'active'),
+  ('66666666-6666-6666-6666-666666666666', 'limited_admin@test.local', 'Limited Admin', 'active'),
+  ('77777777-7777-7777-7777-777777777777', 'verify_admin@test.local', 'Verification Admin', 'active')
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email,
   full_name = EXCLUDED.full_name,
@@ -35,7 +42,12 @@ INSERT INTO public.user_roles (user_id, role) VALUES
   ('11111111-1111-1111-1111-111111111111', 'parent'),
   ('22222222-2222-2222-2222-222222222222', 'parent'),
   ('33333333-3333-3333-3333-333333333333', 'teacher'),
-  ('44444444-4444-4444-4444-444444444444', 'teacher');
+  ('44444444-4444-4444-4444-444444444444', 'teacher'),
+  ('66666666-6666-6666-6666-666666666666', 'admin'),
+  ('77777777-7777-7777-7777-777777777777', 'admin');
+
+INSERT INTO public.admin_permissions (user_id, permission_key) VALUES
+  ('77777777-7777-7777-7777-777777777777', 'teachers.verify');
 
 INSERT INTO public.parent_profiles (user_id) VALUES
   ('11111111-1111-1111-1111-111111111111'),
@@ -73,8 +85,8 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 VALUES ('teacher-documents', 'teacher-documents', false, 5242880, ARRAY['application/pdf', 'image/jpeg', 'image/png'])
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO storage.objects (bucket_id, name, owner)
-VALUES ('teacher-documents', '33333333-3333-3333-3333-333333333333/approved_doc.pdf', '33333333-3333-3333-3333-333333333333');
+INSERT INTO storage.objects (bucket_id, name, owner, metadata)
+VALUES ('teacher-documents', '33333333-3333-3333-3333-333333333333/approved_doc.pdf', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf"}'::jsonb);
 
 INSERT INTO public.teacher_documents (id, teacher_id, document_type, storage_bucket, storage_path, status)
 VALUES ('77772222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'id_proof', 'teacher-documents', '33333333-3333-3333-3333-333333333333/approved_doc.pdf', 'approved');
@@ -251,7 +263,126 @@ SELECT is_empty(
      RETURNING id $$,
   'Teacher A cannot delete approved teacher_documents storage object'
 );
+
+-- 19. Teacher A cannot overwrite metadata of own approved document in storage.objects
+SELECT is_empty(
+  $$ UPDATE storage.objects
+     SET metadata = '{"tampered":true}'::jsonb
+     WHERE bucket_id = 'teacher-documents'
+       AND name = '33333333-3333-3333-3333-333333333333/approved_doc.pdf'
+     RETURNING id $$,
+  'Teacher A cannot overwrite approved document in storage.objects'
+);
+
+-- 20. Teacher A cannot change storage object path (name) of an approved document
+SELECT is_empty(
+  $$ UPDATE storage.objects
+     SET name = '33333333-3333-3333-3333-333333333333/renamed_doc.pdf'
+     WHERE bucket_id = 'teacher-documents'
+       AND name = '33333333-3333-3333-3333-333333333333/approved_doc.pdf'
+     RETURNING id $$,
+  'Teacher A cannot change storage object path of approved document'
+);
+
+-- 21. Teacher A cannot change storage_path on public.teacher_documents for approved document
+SELECT is_empty(
+  $$ UPDATE public.teacher_documents
+     SET storage_path = '33333333-3333-3333-3333-333333333333/renamed_doc.pdf'
+     WHERE id = '77772222-2222-2222-2222-222222222222'
+     RETURNING id $$,
+  'Teacher A cannot change storage_path on teacher_documents'
+);
+
+-- 22. Another teacher (Teacher B) cannot read/download Teacher A private document in storage.objects
+SET LOCAL request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+SELECT is_empty(
+  $$ SELECT id FROM storage.objects
+     WHERE bucket_id = 'teacher-documents'
+       AND name = '33333333-3333-3333-3333-333333333333/approved_doc.pdf' $$,
+  'Teacher B cannot read Teacher A private document in storage.objects'
+);
+
+-- 23. Another teacher (Teacher B) cannot read Teacher A private teacher_documents metadata
+SELECT is_empty(
+  $$ SELECT id FROM public.teacher_documents
+     WHERE id = '77772222-2222-2222-2222-222222222222' $$,
+  'Teacher B cannot read Teacher A private teacher_documents record'
+);
+
+-- 24. Limited admin without teachers.verify cannot read verification documents in storage.objects
+SET LOCAL request.jwt.claim.sub = '66666666-6666-6666-6666-666666666666';
+SELECT is_empty(
+  $$ SELECT id FROM storage.objects
+     WHERE bucket_id = 'teacher-documents'
+       AND name = '33333333-3333-3333-3333-333333333333/approved_doc.pdf' $$,
+  'Limited admin without teachers.verify cannot read verification documents in storage.objects'
+);
+
+-- 25. Authorized verification admin with teachers.verify CAN read verification documents in storage.objects
+SET LOCAL request.jwt.claim.sub = '77777777-7777-7777-7777-777777777777';
+SELECT is(
+  (SELECT count(*)::int FROM storage.objects
+   WHERE bucket_id = 'teacher-documents'
+     AND name = '33333333-3333-3333-3333-333333333333/approved_doc.pdf'),
+  1,
+  'Authorized verification admin can access verification document in storage.objects'
+);
+
+-- 26. Authorized verification admin with teachers.verify CAN read public.teacher_documents
+SELECT is(
+  (SELECT count(*)::int FROM public.teacher_documents
+   WHERE id = '77772222-2222-2222-2222-222222222222'),
+  1,
+  'Authorized verification admin can access public.teacher_documents'
+);
 RESET ROLE;
+
+-- 27. Untrusted roles (anon, authenticated) cannot CREATE shadow objects in schema public
+SELECT is(
+  (NOT has_schema_privilege('anon', 'public', 'CREATE')
+   AND NOT has_schema_privilege('authenticated', 'public', 'CREATE')),
+  true,
+  'anon and authenticated must not hold CREATE privilege on schema public'
+);
+
+-- 28. Every non-extension SECURITY DEFINER function in public pins empty search_path and is owned by postgres
+SELECT is(
+  (SELECT count(*)::int
+   FROM pg_proc p
+   JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.prosecdef = true
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_depend d
+       WHERE d.objid = p.oid AND d.deptype = 'e'
+     )
+     AND (
+       p.proconfig IS NULL
+       OR NOT ('search_path=' = ANY(p.proconfig))
+       OR pg_get_userbyid(p.proowner) <> 'postgres'
+     )),
+  0,
+  'All public SECURITY DEFINER functions must be owned by postgres with empty search_path'
+);
+
+-- 29. anon has no EXECUTE on any public SECURITY DEFINER function; authenticated has no EXECUTE on webhook RPC
+SELECT is(
+  (SELECT count(*)::int
+   FROM pg_proc p
+   JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public'
+     AND p.prosecdef = true
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_depend d
+       WHERE d.objid = p.oid AND d.deptype = 'e'
+     )
+     AND (
+       has_function_privilege('anon', p.oid, 'EXECUTE')
+       OR (p.proname = 'process_razorpay_capture_webhook' AND has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+     )),
+  0,
+  'anon and unauthorized authenticated callers must not hold EXECUTE on restricted SECURITY DEFINER functions'
+);
 
 SELECT * FROM finish();
 ROLLBACK;

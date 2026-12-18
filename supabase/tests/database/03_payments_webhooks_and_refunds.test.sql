@@ -4,9 +4,9 @@
 -- amount/currency mismatch rejection, atomic capture+unlock, duplicate webhook idempotency,
 -- out-of-order order.paid handling, failed/interrupted webhook recovery,
 -- teacher_unlocks immutability, non-captured transaction refund block, refund UPDATE OLD.id exclusion,
--- refund over-capture block, and refund.transaction_id immutability.
+-- refund over-capture block, refund.transaction_id immutability, and expired/failed order retry behavior.
 BEGIN;
-SELECT plan(18);
+SELECT plan(22);
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -36,24 +36,27 @@ INSERT INTO public.teacher_profiles (user_id, verification_status) VALUES ('3333
 INSERT INTO public.parent_addresses (id, parent_id, address_line_1, city, state, postal_code, latitude, longitude) VALUES
   ('a1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '101 A St', 'Delhi', 'DL', '110001', 28.6139, 77.2090);
 
--- Four requirements & matches so uq_matches_req_teacher is respected across all test scenarios
+-- Five requirements & matches so uq_matches_req_teacher is respected across all test scenarios
 INSERT INTO public.tuition_requirements (id, parent_id, address_id, student_grade, status) VALUES
   ('aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 10', 'open'),
   ('aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 11', 'open'),
   ('aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 12', 'open'),
-  ('aaaa4444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 9', 'open');
+  ('aaaa4444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 9', 'open'),
+  ('aaaa5555-5555-5555-5555-555555555555', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 8', 'open');
 
 INSERT INTO public.matches (id, requirement_id, parent_id, teacher_id, status) VALUES
   ('bbbb1111-1111-1111-1111-111111111111', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
   ('bbbb3333-3333-3333-3333-333333333333', 'aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
   ('bbbb4444-4444-4444-4444-444444444444', 'aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
-  ('bbbb5555-5555-5555-5555-555555555555', 'aaaa4444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
+  ('bbbb5555-5555-5555-5555-555555555555', 'aaaa4444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
+  ('bbbb6666-6666-6666-6666-666666666666', 'aaaa5555-5555-5555-5555-555555555555', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
 
-INSERT INTO public.payment_orders (id, user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, gateway_order_id, status) VALUES
-  ('dddd1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'bbbb1111-1111-1111-1111-111111111111', 'contact_unlock', 'client_key_1', 19900, 'INR', 'razorpay', 'order_rzp_1', 'created'),
-  ('dddd2222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'bbbb3333-3333-3333-3333-333333333333', 'contact_unlock', 'client_key_2', 19900, 'INR', 'razorpay', 'order_rzp_2', 'captured'),
-  ('dddd3333-3333-3333-3333-333333333333', '33333333-3333-3333-3333-333333333333', 'bbbb4444-4444-4444-4444-444444444444', 'contact_unlock', 'client_key_3', 19900, 'INR', 'razorpay', 'order_rzp_3', 'created'),
-  ('dddd4444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'bbbb5555-5555-5555-5555-555555555555', 'contact_unlock', 'client_key_4', 19900, 'INR', 'razorpay', 'order_rzp_4', 'failed');
+INSERT INTO public.payment_orders (id, user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, gateway_order_id, status, expires_at) VALUES
+  ('dddd1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'bbbb1111-1111-1111-1111-111111111111', 'contact_unlock', 'client_key_1', 19900, 'INR', 'razorpay', 'order_rzp_1', 'created', now() + interval '30 minutes'),
+  ('dddd2222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'bbbb3333-3333-3333-3333-333333333333', 'contact_unlock', 'client_key_2', 19900, 'INR', 'razorpay', 'order_rzp_2', 'captured', now() + interval '30 minutes'),
+  ('dddd3333-3333-3333-3333-333333333333', '33333333-3333-3333-3333-333333333333', 'bbbb4444-4444-4444-4444-444444444444', 'contact_unlock', 'client_key_3', 19900, 'INR', 'razorpay', 'order_rzp_3', 'created', now() + interval '30 minutes'),
+  ('dddd4444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'bbbb5555-5555-5555-5555-555555555555', 'contact_unlock', 'client_key_4', 19900, 'INR', 'razorpay', 'order_rzp_4', 'failed', now() + interval '30 minutes'),
+  ('dddd6666-6666-6666-6666-666666666666', '33333333-3333-3333-3333-333333333333', 'bbbb6666-6666-6666-6666-666666666666', 'contact_unlock', 'client_key_expired', 19900, 'INR', 'razorpay', 'order_rzp_expired', 'created', now() - interval '5 minutes');
 
 INSERT INTO public.payment_transactions (id, order_id, gateway_payment_id, amount_minor, status) VALUES
   ('eeee2222-2222-2222-2222-222222222222', 'dddd2222-2222-2222-2222-222222222222', 'pay_rzp_existing', 19900, 'captured'),
@@ -111,7 +114,7 @@ SELECT throws_ok(
 );
 RESET ROLE;
 
--- Execute webhook and refund tests under service_role
+-- Execute webhook, refund, and order-retry tests under service_role
 SET LOCAL ROLE service_role;
 
 -- 6. Mismatched captured amount in webhook is rejected (23514)
@@ -220,6 +223,42 @@ SELECT throws_ok(
   '23514',
   NULL,
   'refunds.transaction_id must be immutable on UPDATE'
+);
+
+-- 19. Reusing old client_idempotency_key after failed order is still rejected by uq_payment_orders_idempotency (23505)
+SELECT throws_ok(
+  $$ INSERT INTO public.payment_orders (user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway)
+     VALUES ('33333333-3333-3333-3333-333333333333', 'bbbb5555-5555-5555-5555-555555555555', 'contact_unlock', 'client_key_4', 19900, 'INR', 'razorpay') $$,
+  '23505',
+  NULL,
+  'Old client_idempotency_key cannot be reused even after prior order failed'
+);
+
+-- 20. New checkout intent with fresh client_idempotency_key succeeds after prior order failed
+SELECT lives_ok(
+  $$ INSERT INTO public.payment_orders (user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, gateway_order_id, status)
+     VALUES ('33333333-3333-3333-3333-333333333333', 'bbbb5555-5555-5555-5555-555555555555', 'contact_unlock', 'client_key_4_retry', 19900, 'INR', 'razorpay', 'order_rzp_4_retry', 'created') $$,
+  'New checkout intent with fresh client_idempotency_key succeeds after failed order'
+);
+
+-- 21. Expired active-status order still blocks duplicate active order until transitioned to failed
+SELECT throws_ok(
+  $$ INSERT INTO public.payment_orders (user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway)
+     VALUES ('33333333-3333-3333-3333-333333333333', 'bbbb6666-6666-6666-6666-666666666666', 'contact_unlock', 'client_key_after_expiry', 19900, 'INR', 'razorpay') $$,
+  '23505',
+  NULL,
+  'Expired order in created status blocks duplicate active order until transitioned to failed'
+);
+
+-- 22. Transitioning expired order to failed releases uq_payment_orders_active_match for a new checkout intent
+UPDATE public.payment_orders
+SET status = 'failed', updated_at = now()
+WHERE id = 'dddd6666-6666-6666-6666-666666666666';
+
+SELECT lives_ok(
+  $$ INSERT INTO public.payment_orders (user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, gateway_order_id, status)
+     VALUES ('33333333-3333-3333-3333-333333333333', 'bbbb6666-6666-6666-6666-666666666666', 'contact_unlock', 'client_key_after_expiry', 19900, 'INR', 'razorpay', 'order_rzp_after_expiry', 'created') $$,
+  'New checkout intent succeeds after expired order is marked failed'
 );
 RESET ROLE;
 
