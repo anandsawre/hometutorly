@@ -14,7 +14,8 @@ INSERT INTO auth.users (
   ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-4444-444444444444', 'authenticated', 'authenticated', 'teacher_b@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('00000000-0000-0000-0000-000000000000', '55555555-5555-5555-5555-555555555555', 'authenticated', 'authenticated', 'suspended@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666666', 'authenticated', 'authenticated', 'limited_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
-  ('00000000-0000-0000-0000-000000000000', '88888888-8888-8888-8888-888888888888', 'authenticated', 'authenticated', 'super_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
+  ('00000000-0000-0000-0000-000000000000', '88888888-8888-8888-8888-888888888888', 'authenticated', 'authenticated', 'super_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '99999999-9999-9999-9999-999999999999', 'authenticated', 'authenticated', 'teacher_c@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 -- Use ON CONFLICT DO UPDATE so auth.users AFTER INSERT trigger does not leave status='active' or phone=NULL
@@ -24,7 +25,8 @@ INSERT INTO public.profiles (id, email, phone, full_name, status) VALUES
   ('44444444-4444-4444-4444-444444444444', 'teacher_b@test.local', '+919800000004', 'Teacher B', 'active'),
   ('55555555-5555-5555-5555-555555555555', 'suspended@test.local', '+919800000005', 'Suspended User', 'suspended'),
   ('66666666-6666-6666-6666-666666666666', 'limited_admin@test.local', NULL, 'Limited Admin', 'active'),
-  ('88888888-8888-8888-8888-888888888888', 'super_admin@test.local', NULL, 'Super Admin', 'active')
+  ('88888888-8888-8888-8888-888888888888', 'super_admin@test.local', NULL, 'Super Admin', 'active'),
+  ('99999999-9999-9999-9999-999999999999', 'teacher_c@test.local', '+919800000009', 'Teacher C', 'active')
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email,
   phone = EXCLUDED.phone,
@@ -37,13 +39,15 @@ INSERT INTO public.user_roles (user_id, role) VALUES
   ('44444444-4444-4444-4444-444444444444', 'teacher'),
   ('55555555-5555-5555-5555-555555555555', 'teacher'),
   ('66666666-6666-6666-6666-666666666666', 'admin'),
-  ('88888888-8888-8888-8888-888888888888', 'super_admin');
+  ('88888888-8888-8888-8888-888888888888', 'super_admin'),
+  ('99999999-9999-9999-9999-999999999999', 'teacher');
 
 INSERT INTO public.parent_profiles (user_id) VALUES ('11111111-1111-1111-1111-111111111111');
 INSERT INTO public.teacher_profiles (user_id, verification_status) VALUES
   ('33333333-3333-3333-3333-333333333333', 'pending'),
   ('44444444-4444-4444-4444-444444444444', 'approved'),
-  ('55555555-5555-5555-5555-555555555555', 'approved');
+  ('55555555-5555-5555-5555-555555555555', 'approved'),
+  ('99999999-9999-9999-9999-999999999999', 'approved');
 
 INSERT INTO public.teacher_documents (id, teacher_id, document_type, storage_bucket, storage_path, status) VALUES
   ('77771111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'id_proof', 'teacher-documents', '33333333-3333-3333-3333-333333333333/doc1.pdf', 'pending');
@@ -56,11 +60,12 @@ INSERT INTO public.tuition_requirements (id, parent_id, address_id, student_grad
 
 INSERT INTO public.matches (id, requirement_id, parent_id, teacher_id, status) VALUES
   ('bbbb1111-1111-1111-1111-111111111111', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
-  ('bbbb2222-2222-2222-2222-222222222222', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '55555555-5555-5555-5555-555555555555', 'contact_unlocked');
+  ('bbbb2222-2222-2222-2222-222222222222', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '55555555-5555-5555-5555-555555555555', 'contact_unlocked'),
+  ('bbbb3333-3333-3333-3333-333333333333', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '99999999-9999-9999-9999-999999999999', 'parent_interested');
 
 INSERT INTO public.payment_orders (id, user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, status) VALUES
   ('cccc1111-1111-1111-1111-111111111111', '55555555-5555-5555-5555-555555555555', 'bbbb2222-2222-2222-2222-222222222222', 'contact_unlock', 'idem_1', 19900, 'INR', 'razorpay', 'captured'),
-  ('cccc2222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'bbbb1111-1111-1111-1111-111111111111', 'contact_unlock', 'idem_2', 19900, 'INR', 'razorpay', 'captured');
+  ('cccc3333-3333-3333-3333-333333333333', '99999999-9999-9999-9999-999999999999', 'bbbb3333-3333-3333-3333-333333333333', 'contact_unlock', 'idem_3', 19900, 'INR', 'razorpay', 'captured');
 
 INSERT INTO public.teacher_unlocks (match_id, teacher_id, payment_order_id, purpose) VALUES
   ('bbbb2222-2222-2222-2222-222222222222', '55555555-5555-5555-5555-555555555555', 'cccc1111-1111-1111-1111-111111111111', 'contact_unlock');
@@ -86,26 +91,26 @@ SELECT throws_ok(
   'Teacher A cannot access locked contact before unlock exists'
 );
 
--- 3. Teacher A CAN access contact after valid unlock is inserted
+-- 3. Approved Teacher C CAN access contact after valid unlock is inserted (V1.6.3 Section E aligned)
 RESET ROLE;
 INSERT INTO public.teacher_unlocks (match_id, teacher_id, payment_order_id, purpose) VALUES
-  ('bbbb1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'cccc2222-2222-2222-2222-222222222222', 'contact_unlock');
+  ('bbbb3333-3333-3333-3333-333333333333', '99999999-9999-9999-9999-999999999999', 'cccc3333-3333-3333-3333-333333333333', 'contact_unlock');
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claim.role = 'authenticated';
-SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+SET LOCAL request.jwt.claim.sub = '99999999-9999-9999-9999-999999999999';
 SELECT is(
-  (SELECT count(*)::int FROM public.get_unlocked_parent_contact('bbbb1111-1111-1111-1111-111111111111')),
+  (SELECT count(*)::int FROM public.get_unlocked_parent_contact('bbbb3333-3333-3333-3333-333333333333')),
   1,
-  'Teacher A can access Parent A contact after valid unlock'
+  'Approved Teacher C can access Parent A contact after valid unlock'
 );
 
--- 4. Teacher B cannot access Teacher A unlocked match contact (raises 42501)
+-- 4. Teacher B cannot access Teacher C unlocked match contact (raises 42501)
 SET LOCAL request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 SELECT throws_ok(
-  $$ SELECT * FROM public.get_unlocked_parent_contact('bbbb1111-1111-1111-1111-111111111111') $$,
+  $$ SELECT * FROM public.get_unlocked_parent_contact('bbbb3333-3333-3333-3333-333333333333') $$,
   '42501',
   NULL,
-  'Non-matching Teacher B cannot access Teacher A unlocked contact'
+  'Non-matching Teacher B cannot access Teacher C unlocked contact'
 );
 
 -- 5. Suspended user cannot access even their own unlocked contact (raises 42501)

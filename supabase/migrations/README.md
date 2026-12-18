@@ -7,4 +7,4 @@ supabase migration new <migration_name>
 supabase db reset
 ```
 
-Do not edit applied migrations in place. See `docs/database/SUPABASE_SETUP.md` for schema proposal, RLS, and storage policy guidelines.
+Do not edit applied migrations in place. See [DATABASE_SCHEMA_V1.6.3.md](file:///f:/Home%20Tutorly/docs/database/DATABASE_SCHEMA_V1.6.3.md), [RLS_SECURITY_MATRIX_V1.6.3.md](file:///f:/Home%20Tutorly/docs/security/RLS_SECURITY_MATRIX_V1.6.3.md), and [RAZORPAY_PAYMENT_FLOW_V1.6.3.md](file:///f:/Home%20Tutorly/docs/payments/RAZORPAY_PAYMENT_FLOW_V1.6.3.md) before authoring `0001`–`0007`.

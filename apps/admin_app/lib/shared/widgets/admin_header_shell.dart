@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hometutorly_auth/hometutorly_auth.dart';
 import 'package:hometutorly_design_system/hometutorly_design_system.dart';
+import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 
 import '../../app/router/admin_router.dart';
@@ -76,7 +79,7 @@ const List<AdminNavItem> adminNavItems = [
 ///
 /// Uses a top navigation header on desktop/tablet and a compact header with
 /// an on-demand navigation sheet on mobile — never a permanent left sidebar.
-class AdminHeaderShell extends StatelessWidget {
+class AdminHeaderShell extends ConsumerWidget {
   /// Creates an [AdminHeaderShell].
   const AdminHeaderShell({
     required this.currentRoute,
@@ -91,7 +94,11 @@ class AdminHeaderShell extends StatelessWidget {
   final Widget body;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentAppUserProvider);
+    final adminRole = user?.resolveAdminRole();
+    final roleBadgeLabel =
+        adminRole == UserRole.superAdmin ? 'Super Admin' : 'Admin';
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = AppBreakpoints.isDesktop(width);
 
@@ -121,7 +128,7 @@ class AdminHeaderShell extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  const AppBadge(label: 'Admin'),
+                  AppBadge(label: roleBadgeLabel),
                   if (isDesktop) ...[
                     const SizedBox(width: AppSpacing.xl),
                     Expanded(
@@ -146,6 +153,12 @@ class AdminHeaderShell extends StatelessWidget {
                     icon: const Icon(Icons.palette_outlined),
                     onPressed: () =>
                         context.push(SharedRoutePaths.designSystem),
+                  ),
+                  IconButton(
+                    tooltip: 'Sign Out',
+                    icon: const Icon(Icons.logout_outlined),
+                    onPressed: () =>
+                        ref.read(currentAppUserProvider.notifier).signOut(),
                   ),
                   if (!isDesktop)
                     IconButton(

@@ -21,11 +21,15 @@ AppUser _$AppUserFromJson(Map<String, dynamic> json) {
 /// @nodoc
 mixin _$AppUser {
   String get id => throw _privateConstructorUsedError;
-  String get email => throw _privateConstructorUsedError;
-  UserRole get role => throw _privateConstructorUsedError;
-  String? get fullName => throw _privateConstructorUsedError;
-  String? get avatarUrl => throw _privateConstructorUsedError;
+  String? get email => throw _privateConstructorUsedError;
+  String? get phone => throw _privateConstructorUsedError;
+  String get fullName => throw _privateConstructorUsedError;
+  String? get avatarPath => throw _privateConstructorUsedError;
+  AccountStatus get status => throw _privateConstructorUsedError;
+  List<UserRole> get roles => throw _privateConstructorUsedError;
+  UserRole? get activeUserRole => throw _privateConstructorUsedError;
   DateTime? get createdAt => throw _privateConstructorUsedError;
+  DateTime? get updatedAt => throw _privateConstructorUsedError;
 
   /// Serializes this AppUser to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -43,11 +47,15 @@ abstract class $AppUserCopyWith<$Res> {
   @useResult
   $Res call(
       {String id,
-      String email,
-      UserRole role,
-      String? fullName,
-      String? avatarUrl,
-      DateTime? createdAt});
+      String? email,
+      String? phone,
+      String fullName,
+      String? avatarPath,
+      AccountStatus status,
+      List<UserRole> roles,
+      UserRole? activeUserRole,
+      DateTime? createdAt,
+      DateTime? updatedAt});
 }
 
 /// @nodoc
@@ -66,36 +74,56 @@ class _$AppUserCopyWithImpl<$Res, $Val extends AppUser>
   @override
   $Res call({
     Object? id = null,
-    Object? email = null,
-    Object? role = null,
-    Object? fullName = freezed,
-    Object? avatarUrl = freezed,
+    Object? email = freezed,
+    Object? phone = freezed,
+    Object? fullName = null,
+    Object? avatarPath = freezed,
+    Object? status = null,
+    Object? roles = null,
+    Object? activeUserRole = freezed,
     Object? createdAt = freezed,
+    Object? updatedAt = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
           ? _value.id
           : id // ignore: cast_nullable_to_non_nullable
               as String,
-      email: null == email
+      email: freezed == email
           ? _value.email
           : email // ignore: cast_nullable_to_non_nullable
-              as String,
-      role: null == role
-          ? _value.role
-          : role // ignore: cast_nullable_to_non_nullable
-              as UserRole,
-      fullName: freezed == fullName
+              as String?,
+      phone: freezed == phone
+          ? _value.phone
+          : phone // ignore: cast_nullable_to_non_nullable
+              as String?,
+      fullName: null == fullName
           ? _value.fullName
           : fullName // ignore: cast_nullable_to_non_nullable
+              as String,
+      avatarPath: freezed == avatarPath
+          ? _value.avatarPath
+          : avatarPath // ignore: cast_nullable_to_non_nullable
               as String?,
-      avatarUrl: freezed == avatarUrl
-          ? _value.avatarUrl
-          : avatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
+      status: null == status
+          ? _value.status
+          : status // ignore: cast_nullable_to_non_nullable
+              as AccountStatus,
+      roles: null == roles
+          ? _value.roles
+          : roles // ignore: cast_nullable_to_non_nullable
+              as List<UserRole>,
+      activeUserRole: freezed == activeUserRole
+          ? _value.activeUserRole
+          : activeUserRole // ignore: cast_nullable_to_non_nullable
+              as UserRole?,
       createdAt: freezed == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      updatedAt: freezed == updatedAt
+          ? _value.updatedAt
+          : updatedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
     ) as $Val);
   }
@@ -110,11 +138,15 @@ abstract class _$$AppUserImplCopyWith<$Res> implements $AppUserCopyWith<$Res> {
   @useResult
   $Res call(
       {String id,
-      String email,
-      UserRole role,
-      String? fullName,
-      String? avatarUrl,
-      DateTime? createdAt});
+      String? email,
+      String? phone,
+      String fullName,
+      String? avatarPath,
+      AccountStatus status,
+      List<UserRole> roles,
+      UserRole? activeUserRole,
+      DateTime? createdAt,
+      DateTime? updatedAt});
 }
 
 /// @nodoc
@@ -131,36 +163,56 @@ class __$$AppUserImplCopyWithImpl<$Res>
   @override
   $Res call({
     Object? id = null,
-    Object? email = null,
-    Object? role = null,
-    Object? fullName = freezed,
-    Object? avatarUrl = freezed,
+    Object? email = freezed,
+    Object? phone = freezed,
+    Object? fullName = null,
+    Object? avatarPath = freezed,
+    Object? status = null,
+    Object? roles = null,
+    Object? activeUserRole = freezed,
     Object? createdAt = freezed,
+    Object? updatedAt = freezed,
   }) {
     return _then(_$AppUserImpl(
       id: null == id
           ? _value.id
           : id // ignore: cast_nullable_to_non_nullable
               as String,
-      email: null == email
+      email: freezed == email
           ? _value.email
           : email // ignore: cast_nullable_to_non_nullable
-              as String,
-      role: null == role
-          ? _value.role
-          : role // ignore: cast_nullable_to_non_nullable
-              as UserRole,
-      fullName: freezed == fullName
+              as String?,
+      phone: freezed == phone
+          ? _value.phone
+          : phone // ignore: cast_nullable_to_non_nullable
+              as String?,
+      fullName: null == fullName
           ? _value.fullName
           : fullName // ignore: cast_nullable_to_non_nullable
+              as String,
+      avatarPath: freezed == avatarPath
+          ? _value.avatarPath
+          : avatarPath // ignore: cast_nullable_to_non_nullable
               as String?,
-      avatarUrl: freezed == avatarUrl
-          ? _value.avatarUrl
-          : avatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
+      status: null == status
+          ? _value.status
+          : status // ignore: cast_nullable_to_non_nullable
+              as AccountStatus,
+      roles: null == roles
+          ? _value._roles
+          : roles // ignore: cast_nullable_to_non_nullable
+              as List<UserRole>,
+      activeUserRole: freezed == activeUserRole
+          ? _value.activeUserRole
+          : activeUserRole // ignore: cast_nullable_to_non_nullable
+              as UserRole?,
       createdAt: freezed == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      updatedAt: freezed == updatedAt
+          ? _value.updatedAt
+          : updatedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
     ));
   }
@@ -168,14 +220,20 @@ class __$$AppUserImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$AppUserImpl implements _AppUser {
+class _$AppUserImpl extends _AppUser {
   const _$AppUserImpl(
       {required this.id,
-      required this.email,
-      required this.role,
-      this.fullName,
-      this.avatarUrl,
-      this.createdAt});
+      this.email,
+      this.phone,
+      this.fullName = '',
+      this.avatarPath,
+      this.status = AccountStatus.active,
+      final List<UserRole> roles = const <UserRole>[],
+      this.activeUserRole,
+      this.createdAt,
+      this.updatedAt})
+      : _roles = roles,
+        super._();
 
   factory _$AppUserImpl.fromJson(Map<String, dynamic> json) =>
       _$$AppUserImplFromJson(json);
@@ -183,19 +241,36 @@ class _$AppUserImpl implements _AppUser {
   @override
   final String id;
   @override
-  final String email;
+  final String? email;
   @override
-  final UserRole role;
+  final String? phone;
   @override
-  final String? fullName;
+  @JsonKey()
+  final String fullName;
   @override
-  final String? avatarUrl;
+  final String? avatarPath;
+  @override
+  @JsonKey()
+  final AccountStatus status;
+  final List<UserRole> _roles;
+  @override
+  @JsonKey()
+  List<UserRole> get roles {
+    if (_roles is EqualUnmodifiableListView) return _roles;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_roles);
+  }
+
+  @override
+  final UserRole? activeUserRole;
   @override
   final DateTime? createdAt;
+  @override
+  final DateTime? updatedAt;
 
   @override
   String toString() {
-    return 'AppUser(id: $id, email: $email, role: $role, fullName: $fullName, avatarUrl: $avatarUrl, createdAt: $createdAt)';
+    return 'AppUser(id: $id, email: $email, phone: $phone, fullName: $fullName, avatarPath: $avatarPath, status: $status, roles: $roles, activeUserRole: $activeUserRole, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -205,19 +280,35 @@ class _$AppUserImpl implements _AppUser {
             other is _$AppUserImpl &&
             (identical(other.id, id) || other.id == id) &&
             (identical(other.email, email) || other.email == email) &&
-            (identical(other.role, role) || other.role == role) &&
+            (identical(other.phone, phone) || other.phone == phone) &&
             (identical(other.fullName, fullName) ||
                 other.fullName == fullName) &&
-            (identical(other.avatarUrl, avatarUrl) ||
-                other.avatarUrl == avatarUrl) &&
+            (identical(other.avatarPath, avatarPath) ||
+                other.avatarPath == avatarPath) &&
+            (identical(other.status, status) || other.status == status) &&
+            const DeepCollectionEquality().equals(other._roles, _roles) &&
+            (identical(other.activeUserRole, activeUserRole) ||
+                other.activeUserRole == activeUserRole) &&
             (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt));
+                other.createdAt == createdAt) &&
+            (identical(other.updatedAt, updatedAt) ||
+                other.updatedAt == updatedAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, id, email, role, fullName, avatarUrl, createdAt);
+  int get hashCode => Object.hash(
+      runtimeType,
+      id,
+      email,
+      phone,
+      fullName,
+      avatarPath,
+      status,
+      const DeepCollectionEquality().hash(_roles),
+      activeUserRole,
+      createdAt,
+      updatedAt);
 
   /// Create a copy of AppUser
   /// with the given fields replaced by the non-null parameter values.
@@ -235,29 +326,42 @@ class _$AppUserImpl implements _AppUser {
   }
 }
 
-abstract class _AppUser implements AppUser {
+abstract class _AppUser extends AppUser {
   const factory _AppUser(
       {required final String id,
-      required final String email,
-      required final UserRole role,
-      final String? fullName,
-      final String? avatarUrl,
-      final DateTime? createdAt}) = _$AppUserImpl;
+      final String? email,
+      final String? phone,
+      final String fullName,
+      final String? avatarPath,
+      final AccountStatus status,
+      final List<UserRole> roles,
+      final UserRole? activeUserRole,
+      final DateTime? createdAt,
+      final DateTime? updatedAt}) = _$AppUserImpl;
+  const _AppUser._() : super._();
 
   factory _AppUser.fromJson(Map<String, dynamic> json) = _$AppUserImpl.fromJson;
 
   @override
   String get id;
   @override
-  String get email;
+  String? get email;
   @override
-  UserRole get role;
+  String? get phone;
   @override
-  String? get fullName;
+  String get fullName;
   @override
-  String? get avatarUrl;
+  String? get avatarPath;
+  @override
+  AccountStatus get status;
+  @override
+  List<UserRole> get roles;
+  @override
+  UserRole? get activeUserRole;
   @override
   DateTime? get createdAt;
+  @override
+  DateTime? get updatedAt;
 
   /// Create a copy of AppUser
   /// with the given fields replaced by the non-null parameter values.

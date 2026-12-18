@@ -6,7 +6,7 @@
 -- teacher_unlocks immutability, non-captured transaction refund block, refund UPDATE OLD.id exclusion,
 -- refund over-capture block, refund.transaction_id immutability, and expired/failed order retry behavior.
 BEGIN;
-SELECT plan(22);
+SELECT plan(23);
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -154,12 +154,18 @@ SELECT is(
   'Out-of-order order.paid on captured order returns already_captured'
 );
 
--- 11. Duplicate and out-of-order events did not create duplicate transactions or unlocks
+-- 11a (N-01). Duplicate and out-of-order events did not create duplicate payment_transactions
 SELECT is(
-  (SELECT count(*)::int FROM public.payment_transactions WHERE order_id = 'dddd1111-1111-1111-1111-111111111111')
-  + (SELECT count(*)::int FROM public.teacher_unlocks WHERE match_id = 'bbbb1111-1111-1111-1111-111111111111'),
-  2,
-  'Exactly 1 payment_transaction and 1 teacher_unlock exist for order_rzp_1'
+  (SELECT count(*)::int FROM public.payment_transactions WHERE order_id = 'dddd1111-1111-1111-1111-111111111111'),
+  1,
+  'Exactly 1 payment_transaction exists for order_rzp_1'
+);
+
+-- 11b (N-02). Duplicate and out-of-order events did not create duplicate teacher_unlocks
+SELECT is(
+  (SELECT count(*)::int FROM public.teacher_unlocks WHERE match_id = 'bbbb1111-1111-1111-1111-111111111111'),
+  1,
+  'Exactly 1 teacher_unlock exists for match bbbb1111-1111-1111-1111-111111111111'
 );
 
 -- 12. Interrupted/failed webhook (status='failed', processed_at IS NULL) on uncaptured order_rzp_3 replays cleanly

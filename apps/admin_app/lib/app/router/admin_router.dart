@@ -1,12 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hometutorly_auth/hometutorly_auth.dart';
 import 'package:hometutorly_design_system/hometutorly_design_system.dart';
+import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 
+import '../../features/authentication/presentation/admin_sign_in_screen.dart';
+import '../../features/authentication/presentation/admin_unauthorized_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../shared/widgets/admin_section_screen.dart';
 
 /// Route paths for the Home Tutorly Admin Application.
 abstract final class AdminRoutePaths {
+  /// Admin sign-in route.
+  static const String signIn = SharedRoutePaths.signIn;
+
+  /// Unauthorized / suspended access denial route.
+  static const String unauthorized = '/unauthorized';
+
   /// Admin overview dashboard.
   static const String dashboard = '/dashboard';
 
@@ -35,15 +46,65 @@ abstract final class AdminRoutePaths {
   static const String settings = '/settings';
 }
 
-/// Provides the [GoRouter] instance for the Home Tutorly Admin App.
-final adminRouterProvider = Provider<GoRouter>(
-  (ref) => GoRouter(
-    initialLocation: AdminRoutePaths.dashboard,
+/// Computes the deterministic fail-closed redirect for the Admin App router.
+///
+/// Only active accounts holding `admin` or `super_admin` (`resolveAdminRole()`)
+/// may access admin console routes. `activeUserRole` (Parent/Teacher UI state)
+/// is strictly ignored.
+String? resolveAdminAppRedirect(AppUser? user, String location) {
+  if (user == null) {
+    return location == AdminRoutePaths.signIn ? null : AdminRoutePaths.signIn;
+  }
+
+  final adminRole = user.resolveAdminRole();
+  if (adminRole == null) {
+    return location == AdminRoutePaths.unauthorized
+        ? null
+        : AdminRoutePaths.unauthorized;
+  }
+
+  if (location == AdminRoutePaths.signIn ||
+      location == AdminRoutePaths.unauthorized ||
+      location == SharedRoutePaths.root) {
+    return AdminRoutePaths.dashboard;
+  }
+
+  return null;
+}
+
+class _AdminRouterRefreshNotifier extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
+/// Provides the guarded [GoRouter] instance for the Home Tutorly Admin App.
+final adminRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _AdminRouterRefreshNotifier();
+  ref.listen<AppUser?>(
+    currentAppUserProvider,
+    (_, __) => refreshNotifier.notify(),
+  );
+  ref.onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
+    initialLocation: AdminRoutePaths.signIn,
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) => resolveAdminAppRedirect(
+      ref.read(currentAppUserProvider),
+      state.matchedLocation,
+    ),
     errorBuilder: (context, state) => RouterErrorScreen(
       error: state.error,
       fallbackRoute: AdminRoutePaths.dashboard,
     ),
     routes: [
+      GoRoute(
+        path: AdminRoutePaths.signIn,
+        builder: (context, state) => const AdminSignInScreen(),
+      ),
+      GoRoute(
+        path: AdminRoutePaths.unauthorized,
+        builder: (context, state) => const AdminUnauthorizedScreen(),
+      ),
       GoRoute(
         path: AdminRoutePaths.dashboard,
         builder: (context, state) => const DashboardScreen(),
@@ -117,5 +178,5 @@ final adminRouterProvider = Provider<GoRouter>(
         builder: (context, state) => const DesignSystemPlaygroundScreen(),
       ),
     ],
-  ),
-);
+  );
+});

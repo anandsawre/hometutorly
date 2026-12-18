@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hometutorly_auth/hometutorly_auth.dart';
 import 'package:hometutorly_design_system/hometutorly_design_system.dart';
+import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 
 /// Foundation shell scaffold for Parent and Teacher screens.
-class UserShellScaffold extends StatelessWidget {
+class UserShellScaffold extends ConsumerWidget {
   /// Creates a [UserShellScaffold].
   const UserShellScaffold({
     required this.title,
@@ -22,7 +25,15 @@ class UserShellScaffold extends StatelessWidget {
   final Widget body;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentAppUserProvider);
+    final availableRoles = user?.userAppRoles ?? <UserRole>{};
+    final activeRole = user?.activeUserRole;
+    final canSwitchRole = availableRoles.contains(UserRole.parent) &&
+        availableRoles.contains(UserRole.teacher);
+    final targetSwitchRole =
+        activeRole == UserRole.teacher ? UserRole.parent : UserRole.teacher;
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -33,15 +44,24 @@ class UserShellScaffold extends StatelessWidget {
           ],
         ),
         actions: [
+          if (canSwitchRole)
+            IconButton(
+              tooltip: 'Switch Active Role',
+              icon: const Icon(Icons.swap_horiz_outlined),
+              onPressed: () => ref
+                  .read(currentAppUserProvider.notifier)
+                  .switchActiveRole(targetSwitchRole),
+            ),
           IconButton(
             tooltip: 'Design System Playground',
             icon: const Icon(Icons.palette_outlined),
             onPressed: () => context.push(SharedRoutePaths.designSystem),
           ),
           IconButton(
-            tooltip: 'Back to Sign In',
+            tooltip: 'Sign Out',
             icon: const Icon(Icons.logout_outlined),
-            onPressed: () => context.go(SharedRoutePaths.signIn),
+            onPressed: () =>
+                ref.read(currentAppUserProvider.notifier).signOut(),
           ),
         ],
       ),
