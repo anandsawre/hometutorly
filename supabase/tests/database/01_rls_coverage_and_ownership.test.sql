@@ -1,9 +1,9 @@
--- V1.5.1 Authored (Not Yet Executed — pending 0001-0007 migrations)
+-- V1.5.2 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: All 30 intended public tables (relkind IN ('r','p'), excluding partitions and extension tables)
 -- have RLS enabled, Parent/Teacher ownership isolation, composite FKs, self-match guard,
--- column-level UPDATE guards, chat/notification isolation, and storage ownership.
+-- column-level UPDATE guards, chat/notification isolation, and storage bucket ownership + approved doc lock.
 BEGIN;
-SELECT plan(15);
+SELECT plan(18);
 
 -- Deterministic fixture UUIDs
 -- Parent A: 11111111-1111-1111-1111-111111111111
@@ -68,10 +68,16 @@ INSERT INTO public.messages (id, conversation_id, sender_id, body) VALUES
 INSERT INTO public.notifications (id, user_id, type, title, body) VALUES
   ('eeee1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'match_update', 'New Match', 'Teacher matched');
 
--- Ensure teacher-documents bucket exists before testing storage.objects
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('teacher-documents', 'teacher-documents', false)
+-- Ensure teacher-documents bucket exists and seed an approved verification doc object
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('teacher-documents', 'teacher-documents', false, 5242880, ARRAY['application/pdf', 'image/jpeg', 'image/png'])
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO storage.objects (bucket_id, name, owner)
+VALUES ('teacher-documents', '33333333-3333-3333-3333-333333333333/approved_doc.pdf', '33333333-3333-3333-3333-333333333333');
+
+INSERT INTO public.teacher_documents (id, teacher_id, document_type, storage_bucket, storage_path, status)
+VALUES ('77772222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'id_proof', 'teacher-documents', '33333333-3333-3333-3333-333333333333/approved_doc.pdf', 'approved');
 
 -- 1. Exactly 30 intended public tables exist (ordinary + partitioned, excluding child partitions and extension-owned tables)
 SELECT is(
@@ -193,7 +199,14 @@ SELECT throws_ok(
   'Participant cannot modify protected user_id column on conversation_participants'
 );
 
--- 13. Parent A cannot modify protected title column on notifications
+-- 13. Parent A can update notifications.read_at
+SELECT lives_ok(
+  $$ UPDATE public.notifications SET read_at = now()
+     WHERE id = 'eeee1111-1111-1111-1111-111111111111' $$,
+  'User can update own notifications.read_at'
+);
+
+-- 14. Parent A cannot modify protected title column on notifications
 SELECT throws_ok(
   $$ UPDATE public.notifications SET title = 'Hacked'
      WHERE id = 'eeee1111-1111-1111-1111-111111111111' $$,
@@ -202,7 +215,7 @@ SELECT throws_ok(
   'User cannot modify protected title column on notifications'
 );
 
--- 14. Teacher A CAN upload to Teacher A own storage folder (proves bucket + RLS allow valid owner)
+-- 15. Teacher A CAN upload to Teacher A own storage folder (proves bucket + RLS allow valid owner)
 SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 SELECT lives_ok(
   $$ INSERT INTO storage.objects (bucket_id, name, owner)
@@ -210,7 +223,7 @@ SELECT lives_ok(
   'Teacher A can upload into own teacher-documents storage folder'
 );
 
--- 15. Teacher B cannot upload to Teacher A storage folder (fails with 42501 RLS violation, not missing bucket)
+-- 16. Teacher B cannot upload to Teacher A storage folder (fails with 42501 RLS violation, not missing bucket)
 SET LOCAL request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 SELECT throws_ok(
   $$ INSERT INTO storage.objects (bucket_id, name, owner)
@@ -218,6 +231,25 @@ SELECT throws_ok(
   '42501',
   NULL,
   'Teacher B cannot upload into Teacher A storage folder'
+);
+
+-- 17. Teacher B cannot delete Teacher A existing storage object
+SELECT is_empty(
+  $$ DELETE FROM storage.objects
+     WHERE bucket_id = 'teacher-documents'
+       AND name = '33333333-3333-3333-3333-333333333333/own_id.pdf'
+     RETURNING id $$,
+  'Teacher B cannot delete Teacher A existing storage object'
+);
+
+-- 18. Teacher A cannot delete own approved teacher_documents storage object
+SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+SELECT is_empty(
+  $$ DELETE FROM storage.objects
+     WHERE bucket_id = 'teacher-documents'
+       AND name = '33333333-3333-3333-3333-333333333333/approved_doc.pdf'
+     RETURNING id $$,
+  'Teacher A cannot delete approved teacher_documents storage object'
 );
 RESET ROLE;
 

@@ -1,11 +1,12 @@
--- V1.5.1 Authored (Not Yet Executed — pending 0001-0007 migrations)
+-- V1.5.2 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: Client idempotency key uniqueness, duplicate active order prevention, unpaid unlock block,
 -- webhook RPC execution permissions (anon/authenticated denied, service_role allowed),
 -- amount/currency mismatch rejection, atomic capture+unlock, duplicate webhook idempotency,
 -- out-of-order order.paid handling, failed/interrupted webhook recovery,
--- teacher_unlocks immutability, refund over-capture block, and refund.transaction_id immutability.
+-- teacher_unlocks immutability, non-captured transaction refund block, refund UPDATE OLD.id exclusion,
+-- refund over-capture block, and refund.transaction_id immutability.
 BEGIN;
-SELECT plan(15);
+SELECT plan(18);
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -35,24 +36,28 @@ INSERT INTO public.teacher_profiles (user_id, verification_status) VALUES ('3333
 INSERT INTO public.parent_addresses (id, parent_id, address_line_1, city, state, postal_code, latitude, longitude) VALUES
   ('a1111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '101 A St', 'Delhi', 'DL', '110001', 28.6139, 77.2090);
 
--- Three requirements & matches so uq_matches_req_teacher is respected across test scenarios
+-- Four requirements & matches so uq_matches_req_teacher is respected across all test scenarios
 INSERT INTO public.tuition_requirements (id, parent_id, address_id, student_grade, status) VALUES
   ('aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 10', 'open'),
   ('aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 11', 'open'),
-  ('aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 12', 'open');
+  ('aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 12', 'open'),
+  ('aaaa4444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'a1111111-1111-1111-1111-111111111111', 'Grade 9', 'open');
 
 INSERT INTO public.matches (id, requirement_id, parent_id, teacher_id, status) VALUES
   ('bbbb1111-1111-1111-1111-111111111111', 'aaaa1111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
   ('bbbb3333-3333-3333-3333-333333333333', 'aaaa2222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
-  ('bbbb4444-4444-4444-4444-444444444444', 'aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
+  ('bbbb4444-4444-4444-4444-444444444444', 'aaaa3333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested'),
+  ('bbbb5555-5555-5555-5555-555555555555', 'aaaa4444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'parent_interested');
 
 INSERT INTO public.payment_orders (id, user_id, match_id, purpose, client_idempotency_key, amount_minor, currency, gateway, gateway_order_id, status) VALUES
   ('dddd1111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'bbbb1111-1111-1111-1111-111111111111', 'contact_unlock', 'client_key_1', 19900, 'INR', 'razorpay', 'order_rzp_1', 'created'),
   ('dddd2222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'bbbb3333-3333-3333-3333-333333333333', 'contact_unlock', 'client_key_2', 19900, 'INR', 'razorpay', 'order_rzp_2', 'captured'),
-  ('dddd3333-3333-3333-3333-333333333333', '33333333-3333-3333-3333-333333333333', 'bbbb4444-4444-4444-4444-444444444444', 'contact_unlock', 'client_key_3', 19900, 'INR', 'razorpay', 'order_rzp_3', 'created');
+  ('dddd3333-3333-3333-3333-333333333333', '33333333-3333-3333-3333-333333333333', 'bbbb4444-4444-4444-4444-444444444444', 'contact_unlock', 'client_key_3', 19900, 'INR', 'razorpay', 'order_rzp_3', 'created'),
+  ('dddd4444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'bbbb5555-5555-5555-5555-555555555555', 'contact_unlock', 'client_key_4', 19900, 'INR', 'razorpay', 'order_rzp_4', 'failed');
 
 INSERT INTO public.payment_transactions (id, order_id, gateway_payment_id, amount_minor, status) VALUES
-  ('eeee2222-2222-2222-2222-222222222222', 'dddd2222-2222-2222-2222-222222222222', 'pay_rzp_existing', 19900, 'captured');
+  ('eeee2222-2222-2222-2222-222222222222', 'dddd2222-2222-2222-2222-222222222222', 'pay_rzp_existing', 19900, 'captured'),
+  ('eeee4444-4444-4444-4444-444444444444', 'dddd4444-4444-4444-4444-444444444444', 'pay_rzp_failed', 19900, 'failed');
 
 INSERT INTO public.refunds (id, transaction_id, requested_by, amount_minor, reason, status) VALUES
   ('99991111-1111-1111-1111-111111111111', 'eeee2222-2222-2222-2222-222222222222', '66666666-6666-6666-6666-666666666666', 5000, 'Partial refund', 'succeeded');
@@ -171,7 +176,16 @@ SELECT throws_ok(
   'teacher_unlocks must be immutable against DELETE'
 );
 
--- 14. Refund exceeding remaining captured balance (19900 - 5000 = 14900) is rejected (23514)
+-- 14. Refund against non-captured transaction is rejected (23514)
+SELECT throws_ok(
+  $$ INSERT INTO public.refunds (transaction_id, requested_by, amount_minor, reason, status)
+     VALUES ('eeee4444-4444-4444-4444-444444444444', '66666666-6666-6666-6666-666666666666', 1000, 'Non-captured tx', 'requested') $$,
+  '23514',
+  NULL,
+  'Refund against non-captured transaction must be rejected'
+);
+
+-- 15. Refund exceeding remaining captured balance (19900 - 5000 = 14900) is rejected (23514)
 SELECT throws_ok(
   $$ INSERT INTO public.refunds (transaction_id, requested_by, amount_minor, reason, status)
      VALUES ('eeee2222-2222-2222-2222-222222222222', '66666666-6666-6666-6666-666666666666', 15000, 'Over-refund', 'requested') $$,
@@ -180,7 +194,25 @@ SELECT throws_ok(
   'Refund exceeding remaining captured balance must be rejected'
 );
 
--- 15. Changing refunds.transaction_id to another existing captured transaction is rejected (23514)
+-- 16. UPDATE on refunds excludes OLD.id from SUM (5000 + 14900 = 19900 succeeds)
+INSERT INTO public.refunds (id, transaction_id, requested_by, amount_minor, reason, status)
+VALUES ('99992222-2222-2222-2222-222222222222', 'eeee2222-2222-2222-2222-222222222222', '66666666-6666-6666-6666-666666666666', 10000, 'Second partial', 'requested');
+SELECT lives_ok(
+  $$ UPDATE public.refunds SET amount_minor = 14900
+     WHERE id = '99992222-2222-2222-2222-222222222222' $$,
+  'UPDATE on refunds excludes OLD.id so exact remaining balance (14900) succeeds'
+);
+
+-- 17. UPDATE on refunds exceeding remaining balance (5000 + 14901 = 19901) is rejected (23514)
+SELECT throws_ok(
+  $$ UPDATE public.refunds SET amount_minor = 14901
+     WHERE id = '99992222-2222-2222-2222-222222222222' $$,
+  '23514',
+  NULL,
+  'UPDATE on refunds exceeding captured balance must be rejected'
+);
+
+-- 18. Changing refunds.transaction_id to another existing captured transaction is rejected (23514)
 SELECT throws_ok(
   $$ UPDATE public.refunds
      SET transaction_id = (SELECT id FROM public.payment_transactions WHERE gateway_payment_id = 'pay_rzp_1')

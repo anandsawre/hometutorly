@@ -1,8 +1,9 @@
--- V1.5.1 Authored (Not Yet Executed — pending 0001-0007 migrations)
+-- V1.5.2 Authored (Not Yet Executed — pending 0001-0007 migrations)
 -- Covers: Unauthorized RPC execution, suspended account blocks, unlocked vs locked contact access,
--- role escalation, limited admin -> super_admin block, and admin permission enforcement.
+-- role escalation via INSERT and UPDATE, limited admin -> super_admin block, admin permission enforcement,
+-- and audit logging of sensitive role/permission changes in admin_audit_logs.
 BEGIN;
-SELECT plan(12);
+SELECT plan(15);
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -12,7 +13,8 @@ INSERT INTO auth.users (
   ('00000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333', 'authenticated', 'authenticated', 'teacher_a@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-4444-444444444444', 'authenticated', 'authenticated', 'teacher_b@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('00000000-0000-0000-0000-000000000000', '55555555-5555-5555-5555-555555555555', 'authenticated', 'authenticated', 'suspended@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
-  ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666666', 'authenticated', 'authenticated', 'limited_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
+  ('00000000-0000-0000-0000-000000000000', '66666666-6666-6666-6666-666666666666', 'authenticated', 'authenticated', 'limited_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '88888888-8888-8888-8888-888888888888', 'authenticated', 'authenticated', 'super_admin@test.local', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 -- Use ON CONFLICT DO UPDATE so auth.users AFTER INSERT trigger does not leave status='active' or phone=NULL
@@ -21,7 +23,8 @@ INSERT INTO public.profiles (id, email, phone, full_name, status) VALUES
   ('33333333-3333-3333-3333-333333333333', 'teacher_a@test.local', '+919800000003', 'Teacher A', 'active'),
   ('44444444-4444-4444-4444-444444444444', 'teacher_b@test.local', '+919800000004', 'Teacher B', 'active'),
   ('55555555-5555-5555-5555-555555555555', 'suspended@test.local', '+919800000005', 'Suspended User', 'suspended'),
-  ('66666666-6666-6666-6666-666666666666', 'limited_admin@test.local', NULL, 'Limited Admin', 'active')
+  ('66666666-6666-6666-6666-666666666666', 'limited_admin@test.local', NULL, 'Limited Admin', 'active'),
+  ('88888888-8888-8888-8888-888888888888', 'super_admin@test.local', NULL, 'Super Admin', 'active')
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email,
   phone = EXCLUDED.phone,
@@ -33,7 +36,8 @@ INSERT INTO public.user_roles (user_id, role) VALUES
   ('33333333-3333-3333-3333-333333333333', 'teacher'),
   ('44444444-4444-4444-4444-444444444444', 'teacher'),
   ('55555555-5555-5555-5555-555555555555', 'teacher'),
-  ('66666666-6666-6666-6666-666666666666', 'admin');
+  ('66666666-6666-6666-6666-666666666666', 'admin'),
+  ('88888888-8888-8888-8888-888888888888', 'super_admin');
 
 INSERT INTO public.parent_profiles (user_id) VALUES ('11111111-1111-1111-1111-111111111111');
 INSERT INTO public.teacher_profiles (user_id, verification_status) VALUES
@@ -121,16 +125,23 @@ SELECT throws_ok(
   'Non-admin user cannot modify profiles.status'
 );
 
--- 7. Normal user cannot assign themselves admin role (RLS 42501)
+-- 7. Normal user cannot assign themselves admin role via INSERT (RLS 42501)
 SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 SELECT throws_ok(
   $$ INSERT INTO public.user_roles (user_id, role) VALUES ('33333333-3333-3333-3333-333333333333', 'admin') $$,
   '42501',
   NULL,
-  'Normal user cannot assign admin role'
+  'Normal user cannot assign admin role via INSERT'
 );
 
--- 8. Teacher cannot self-approve verification_status (trg_teacher_profiles_guard raises 42501)
+-- 8. Normal user cannot escalate own existing user_roles row via UPDATE
+SELECT is_empty(
+  $$ UPDATE public.user_roles SET role = 'super_admin'
+     WHERE user_id = '33333333-3333-3333-3333-333333333333' RETURNING id $$,
+  'Normal user cannot escalate existing user_roles row via UPDATE'
+);
+
+-- 9. Teacher cannot self-approve verification_status (trg_teacher_profiles_guard raises 42501)
 SELECT throws_ok(
   $$ UPDATE public.teacher_profiles SET verification_status = 'approved' WHERE user_id = '33333333-3333-3333-3333-333333333333' $$,
   '42501',
@@ -138,16 +149,23 @@ SELECT throws_ok(
   'Teacher cannot self-approve verification_status'
 );
 
--- 9. Limited admin cannot grant super_admin role (RLS 42501)
+-- 10. Limited admin cannot grant super_admin role via INSERT (RLS 42501)
 SET LOCAL request.jwt.claim.sub = '66666666-6666-6666-6666-666666666666';
 SELECT throws_ok(
   $$ INSERT INTO public.user_roles (user_id, role) VALUES ('66666666-6666-6666-6666-666666666666', 'super_admin') $$,
   '42501',
   NULL,
-  'Limited admin cannot become super_admin'
+  'Limited admin cannot become super_admin via INSERT'
 );
 
--- 10. Limited admin cannot self-grant teachers.verify in admin_permissions (RLS 42501)
+-- 11. Limited admin cannot escalate own existing user_roles row via UPDATE
+SELECT is_empty(
+  $$ UPDATE public.user_roles SET role = 'super_admin'
+     WHERE user_id = '66666666-6666-6666-6666-666666666666' RETURNING id $$,
+  'Limited admin cannot escalate own user_roles row via UPDATE'
+);
+
+-- 12. Limited admin cannot self-grant teachers.verify in admin_permissions (RLS 42501)
 SELECT throws_ok(
   $$ INSERT INTO public.admin_permissions (user_id, permission_key)
      VALUES ('66666666-6666-6666-6666-666666666666', 'teachers.verify') $$,
@@ -156,20 +174,36 @@ SELECT throws_ok(
   'Limited admin cannot self-grant teachers.verify permission'
 );
 
--- 11. Limited admin without teachers.verify permission cannot approve existing teacher_documents row
+-- 13. Limited admin without teachers.verify permission cannot approve existing teacher_documents row
 SELECT is_empty(
   $$ UPDATE public.teacher_documents SET status = 'approved'
      WHERE id = '77771111-1111-1111-1111-111111111111' RETURNING id $$,
   'Limited admin without teachers.verify permission cannot approve teacher_documents'
 );
 
--- 12. Verify teacher_documents row remained pending
+-- 14. Verify teacher_documents row remained pending
 RESET ROLE;
 SELECT is(
   (SELECT status::text FROM public.teacher_documents WHERE id = '77771111-1111-1111-1111-111111111111'),
   'pending',
   'teacher_documents status must remain pending after denied limited_admin update'
 );
+
+-- 15. Sensitive role/permission grant by super_admin is audited in admin_audit_logs
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.role = 'authenticated';
+SET LOCAL request.jwt.claim.sub = '88888888-8888-8888-8888-888888888888';
+INSERT INTO public.admin_permissions (user_id, permission_key, granted_by)
+VALUES ('66666666-6666-6666-6666-666666666666', 'support.manage', '88888888-8888-8888-8888-888888888888');
+SELECT is(
+  (SELECT count(*)::int
+   FROM public.admin_audit_logs
+   WHERE actor_id = '88888888-8888-8888-8888-888888888888'
+     AND target_table = 'admin_permissions'),
+  1,
+  'Super admin permission grant must create an immutable admin_audit_logs record'
+);
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
