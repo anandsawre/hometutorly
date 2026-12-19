@@ -262,6 +262,12 @@ BEGIN
   END IF;
 
   IF NEW.active_user_role IS NOT NULL
+     AND NEW.active_user_role NOT IN ('parent'::public.app_role, 'teacher'::public.app_role) THEN
+    RAISE EXCEPTION 'profiles.active_user_role must be parent or teacher (got %)', NEW.active_user_role
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.active_user_role IS NOT NULL
      AND NEW.active_user_role IS DISTINCT FROM OLD.active_user_role
      AND NOT v_is_superuser_context
      AND NOT v_is_service_role

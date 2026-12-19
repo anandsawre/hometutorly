@@ -229,7 +229,10 @@ SELECT is(
   (SELECT count(*)::int
    FROM public.admin_audit_logs
    WHERE actor_id = '88888888-8888-8888-8888-888888888888'
-     AND target_table = 'user_roles'),
+     AND target_table = 'user_roles'
+     AND action = 'grant_role'
+     AND metadata->>'user_id' = '44444444-4444-4444-4444-444444444444'
+     AND metadata->>'role' = 'admin'),
   1,
   'Super admin role assignment must create an admin_audit_logs record'
 );
@@ -244,8 +247,11 @@ SELECT is(
   (SELECT count(*)::int
    FROM public.admin_audit_logs
    WHERE actor_id = '88888888-8888-8888-8888-888888888888'
-     AND target_table = 'user_roles'),
-  2,
+     AND target_table = 'user_roles'
+     AND action = 'revoke_role'
+     AND metadata->>'user_id' = '44444444-4444-4444-4444-444444444444'
+     AND metadata->>'role' = 'admin'),
+  1,
   'Super admin role revocation must create an admin_audit_logs record'
 );
 

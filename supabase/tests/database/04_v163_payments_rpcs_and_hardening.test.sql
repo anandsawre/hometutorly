@@ -14,6 +14,9 @@
 --   - transition_match_status fail-closed C-02 & match_status_history immutability
 --   - Permission-scoped admin SELECT boundaries (payments.read, support.manage)
 BEGIN;
+-- Required on Supabase Cloud so SQL DELETE statements inside this rolled-back test transaction
+-- bypass storage.protect_delete() and actually exercise 0007 RLS DELETE policies.
+SET LOCAL storage.allow_delete_query = 'true';
 SELECT plan(59);
 
 -- Deterministic fixture UUIDs

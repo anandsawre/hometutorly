@@ -4,6 +4,9 @@
 -- column-level UPDATE guards, chat/notification isolation, storage bucket ownership + approved doc lock,
 -- authorized verification admin access, and SECURITY DEFINER/schema anti-shadowing catalog invariants.
 BEGIN;
+-- Required on Supabase Cloud so SQL DELETE statements inside this rolled-back test transaction
+-- bypass storage.protect_delete() and actually exercise 0007 RLS DELETE policies.
+SET LOCAL storage.allow_delete_query = 'true';
 SELECT plan(29);
 
 -- Deterministic fixture UUIDs
@@ -358,7 +361,7 @@ SELECT is(
      )
      AND (
        p.proconfig IS NULL
-       OR NOT ('search_path=' = ANY(p.proconfig))
+       OR NOT ('search_path=""' = ANY(p.proconfig) OR 'search_path=' = ANY(p.proconfig))
        OR pg_get_userbyid(p.proowner) <> 'postgres'
      )),
   0,
