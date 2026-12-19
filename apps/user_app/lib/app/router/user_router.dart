@@ -11,6 +11,8 @@ import '../../features/authentication/presentation/role_selection_screen.dart';
 import '../../features/authentication/presentation/sign_in_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
 import '../../features/teacher/presentation/teacher_home_screen.dart';
+import '../../features/teacher/presentation/teacher_match_unlock_screen.dart';
+import '../../features/teacher/presentation/teacher_matches_screen.dart';
 
 /// Route paths specific to the User App.
 abstract final class UserRoutePaths {
@@ -19,6 +21,16 @@ abstract final class UserRoutePaths {
 
   /// Teacher home route.
   static const String teacherHome = '/teacher';
+
+  /// Teacher assigned matches route.
+  static const String teacherMatches = '/teacher/matches';
+
+  /// Teacher match detail and parent-contact unlock route template.
+  static const String teacherMatchUnlock = '/teacher/matches/:matchId';
+
+  /// Builds the unlock route for a concrete [matchId].
+  static String teacherMatchUnlockPath(String matchId) =>
+      '/teacher/matches/$matchId';
 
   /// Explicit active-role selection route for dual-role users.
   static const String selectRole = '/select-role';
@@ -59,7 +71,9 @@ String? resolveUserAppRedirect(AppUser? user, String location) {
       final targetHome = role == UserRole.teacher
           ? UserRoutePaths.teacherHome
           : UserRoutePaths.parentHome;
-      if (location == targetHome || location == SharedRoutePaths.designSystem) {
+      if (location == targetHome ||
+          location.startsWith('$targetHome/') ||
+          location == SharedRoutePaths.designSystem) {
         return null;
       }
       return targetHome;
@@ -102,6 +116,16 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.teacherHome,
         builder: (context, state) => const TeacherHomeScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherMatches,
+        builder: (context, state) => const TeacherMatchesScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherMatchUnlock,
+        builder: (context, state) => TeacherMatchUnlockScreen(
+          matchId: state.pathParameters['matchId'] ?? '',
+        ),
       ),
       GoRoute(
         path: UserRoutePaths.selectRole,

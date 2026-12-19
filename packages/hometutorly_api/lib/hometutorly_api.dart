@@ -5,8 +5,11 @@ export 'package:dio/dio.dart' show Dio, DioException, Response;
 export 'package:supabase_flutter/supabase_flutter.dart'
     show
         AuthState,
+        FunctionException,
+        FunctionResponse,
         GoTrueClient,
         OtpType,
+        PostgrestException,
         Session,
         Supabase,
         SupabaseClient,
