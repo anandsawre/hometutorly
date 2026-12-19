@@ -1,7 +1,7 @@
 // Home Tutorly — Structured Non-Secret Security Logger
 
 const SENSITIVE_KEY_PATTERN =
-  /secret|password|token|authorization|signature|key_secret|service_role|phone|email|address/i;
+  /secret|password|token|authorization|signature|key_secret|service_role|apikey|api_key|bearer|phone|email|address/i;
 
 export type LogLevel = 'info' | 'warn' | 'error';
 

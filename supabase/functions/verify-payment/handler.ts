@@ -36,9 +36,13 @@ interface OrderReconcileResult {
   gateway_payment_status: string | null;
 }
 
-function isConstantTimeEqualStrings(a: string, b: string): boolean {
+async function isConstantTimeEqualStrings(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
-  return constantTimeEqualBytes(enc.encode(a), enc.encode(b));
+  const [digestA, digestB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  return constantTimeEqualBytes(new Uint8Array(digestA), new Uint8Array(digestB));
 }
 
 async function resolveGatewayOrderId(
@@ -69,8 +73,16 @@ async function reconcileSingleOrder(
   order: PaymentOrderRow,
   deps: VerifyPaymentDeps,
   hintedPaymentId?: string,
+  hintedGatewayOrderId?: string,
 ): Promise<OrderReconcileResult | Response> {
   const resolvedGatewayOrderId = await resolveGatewayOrderId(order, deps.repo, deps.gateway);
+  if (resolvedGatewayOrderId && hintedGatewayOrderId && resolvedGatewayOrderId !== hintedGatewayOrderId) {
+    return errorResponse(
+      422,
+      'ORDER_ID_MISMATCH',
+      'Provided gateway_order_id does not match the resolved payment order',
+    );
+  }
 
   if (!resolvedGatewayOrderId) {
     const nowMs = (deps.now ? deps.now() : new Date()).getTime();
@@ -212,7 +224,8 @@ export async function handleVerifyPayment(
   }
 
   const isServiceCaller =
-    deps.serviceRoleKey.length > 0 && isConstantTimeEqualStrings(bearer, deps.serviceRoleKey);
+    deps.serviceRoleKey.length > 0 &&
+    (await isConstantTimeEqualStrings(bearer, deps.serviceRoleKey));
 
   let callerUserId: string | null = null;
   if (!isServiceCaller) {
@@ -290,6 +303,7 @@ export async function handleVerifyPayment(
     const hasGwSig = body.gateway_signature !== undefined;
 
     let hintedPaymentId: string | undefined;
+    let hintedGatewayOrderId: string | undefined;
     if (hasGwOrder || hasGwPay || hasGwSig) {
       if (
         typeof body.gateway_order_id !== 'string' ||
@@ -333,10 +347,11 @@ export async function handleVerifyPayment(
       }
 
       hintedPaymentId = gwPayId;
+      hintedGatewayOrderId = gwOrderId;
     }
 
     // Never trust checkout callback alone: always reconcile against authoritative Razorpay API state.
-    const outcome = await reconcileSingleOrder(order, deps, hintedPaymentId);
+    const outcome = await reconcileSingleOrder(order, deps, hintedPaymentId, hintedGatewayOrderId);
     if (outcome instanceof Response) {
       return outcome;
     }
