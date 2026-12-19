@@ -21,5 +21,18 @@ Deno.test({
     });
     await res.body?.cancel();
     assertEquals(res.status >= 400 && res.status < 500, true);
+
+    // Unauthenticated / anon access to enable-user-role must fail closed with 401
+    const unauthRoleRes = await fetch(`${supabaseUrl}/functions/v1/enable-user-role`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ role: 'super_admin' }),
+    });
+    await unauthRoleRes.body?.cancel();
+    assertEquals(unauthRoleRes.status, 401);
   },
 });

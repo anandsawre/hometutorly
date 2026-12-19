@@ -22,7 +22,13 @@ void main() {
           supabaseUrl: '',
           supabaseAnonKey: '',
         ),
-        throwsA(isA<ConfigurationException>()),
+        throwsA(
+          isA<ConfigurationException>().having(
+            (e) => e.message,
+            'message',
+            contains('.env.development.json'),
+          ),
+        ),
       );
     });
 

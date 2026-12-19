@@ -5,17 +5,38 @@ import 'package:hometutorly_routing/hometutorly_routing.dart';
 
 import '../../../app/router/user_router.dart';
 import '../../../shared/widgets/user_shell_scaffold.dart';
+import '../application/teacher_providers.dart';
 import '../application/teacher_unlock_controller.dart';
+import '../domain/teacher_models.dart';
 import '../domain/teacher_unlock_models.dart';
 
-/// Displays matched tuition requirements assigned to the authenticated Teacher
+enum _TeacherMatchFilter {
+  all('All'),
+  ready('Ready to Unlock'),
+  unlocked('Unlocked');
+
+  const _TeacherMatchFilter(this.label);
+
+  final String label;
+}
+
+/// Displays matched tuition requirements assigned to the authenticated Teacher,
+/// immutable match history (`match_status_history`), fail-closed `C-02` notice,
 /// and entry points into the Razorpay contact unlock workflow.
-class TeacherMatchesScreen extends ConsumerWidget {
+class TeacherMatchesScreen extends ConsumerStatefulWidget {
   /// Creates a [TeacherMatchesScreen].
   const TeacherMatchesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TeacherMatchesScreen> createState() =>
+      _TeacherMatchesScreenState();
+}
+
+class _TeacherMatchesScreenState extends ConsumerState<TeacherMatchesScreen> {
+  _TeacherMatchFilter _filter = _TeacherMatchFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
     final overviewAsync = ref.watch(teacherUnlockOverviewProvider);
 
     return UserShellScaffold(
@@ -25,7 +46,10 @@ class TeacherMatchesScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               AppOutlinedButton(
                 label: 'Back to Dashboard',
@@ -38,7 +62,6 @@ class TeacherMatchesScreen extends ConsumerWidget {
                   }
                 },
               ),
-              const Spacer(),
               AppOutlinedButton(
                 label: 'Refresh',
                 icon: Icons.refresh_outlined,
@@ -59,7 +82,11 @@ class TeacherMatchesScreen extends ConsumerWidget {
                   : 'We could not load your assigned matches right now.',
               onRetry: () => ref.invalidate(teacherUnlockOverviewProvider),
             ),
-            data: (overview) => _MatchesContent(overview: overview),
+            data: (overview) => _MatchesContent(
+              overview: overview,
+              filter: _filter,
+              onFilterChanged: (next) => setState(() => _filter = next),
+            ),
           ),
         ],
       ),
@@ -68,13 +95,27 @@ class TeacherMatchesScreen extends ConsumerWidget {
 }
 
 class _MatchesContent extends StatelessWidget {
-  const _MatchesContent({required this.overview});
+  const _MatchesContent({
+    required this.overview,
+    required this.filter,
+    required this.onFilterChanged,
+  });
 
   final TeacherUnlockOverview overview;
+  final _TeacherMatchFilter filter;
+  final ValueChanged<_TeacherMatchFilter> onFilterChanged;
 
   @override
   Widget build(BuildContext context) {
     final themeExt = context.appTheme;
+    final visibleMatches = switch (filter) {
+      _TeacherMatchFilter.all => overview.matches,
+      _TeacherMatchFilter.ready => overview.matches
+          .where((m) => !m.isUnlocked && m.isStatusEligibleForUnlock)
+          .toList(),
+      _TeacherMatchFilter.unlocked =>
+        overview.matches.where((m) => m.isUnlocked).toList(),
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,12 +129,27 @@ class _MatchesContent extends StatelessWidget {
               label: overview.verificationStatus.name,
               variant: AppBadgeVariant.warning,
             ),
-            child: Text(
-              'Current status: ${overview.verificationStatus.name}. '
-              'Complete verification review before initiating contact unlock payments.',
-              style: AppTypography.bodySmall.copyWith(
-                color: themeExt.textSecondary,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Current status: ${overview.verificationStatus.name}. '
+                  'Complete verification review before initiating contact unlock payments.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: themeExt.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppOutlinedButton(
+                    label: 'Open Verification & Documents',
+                    icon: Icons.verified_user_outlined,
+                    onPressed: () =>
+                        context.push(UserRoutePaths.teacherDocuments),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -107,14 +163,45 @@ class _MatchesContent extends StatelessWidget {
                   'Matched tuition requirements assigned to your teacher account will appear here.',
             ),
           )
-        else
-          for (final match in overview.matches) ...[
-            _MatchListCard(
-              match: match,
-              isApprovedTeacher: overview.isApprovedTeacher,
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
+        else ...[
+          const AppStatusBanner(
+            title: 'Match Actions Policy (C-02)',
+            message:
+                'Direct Accept/Reject transitions by Teachers are disabled pending C-02 business approval. Use Unlock Contact to verify payment and access Parent contact details.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final option in _TeacherMatchFilter.values)
+                FilterChip(
+                  label: Text(option.label),
+                  selected: filter == option,
+                  onSelected: (_) => onFilterChanged(option),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (visibleMatches.isEmpty)
+            AppCard(
+              child: AppEmptyState(
+                icon: Icons.filter_alt_off_outlined,
+                title: 'No ${filter.label} Matches',
+                message: 'No assigned matches fit this status filter.',
+                actionLabel: 'Show All Matches',
+                onAction: () => onFilterChanged(_TeacherMatchFilter.all),
+              ),
+            )
+          else
+            for (final match in visibleMatches) ...[
+              _MatchListCard(
+                match: match,
+                isApprovedTeacher: overview.isApprovedTeacher,
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+        ],
       ],
     );
   }
@@ -141,6 +228,13 @@ class _MatchListCard extends StatelessWidget {
       return 'Order Pending';
     }
     return match.status;
+  }
+
+  Future<void> _showHistoryDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => _MatchHistoryDialog(matchId: match.matchId),
+    );
   }
 
   @override
@@ -200,15 +294,26 @@ class _MatchListCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          PrimaryButton(
-            label: match.isUnlocked ? 'View Parent Contact' : 'Unlock Contact',
-            icon: match.isUnlocked
-                ? Icons.contact_phone_outlined
-                : Icons.lock_open_outlined,
-            isExpanded: true,
-            onPressed: () => context.push(
-              UserRoutePaths.teacherMatchUnlockPath(match.matchId),
-            ),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              PrimaryButton(
+                label:
+                    match.isUnlocked ? 'View Parent Contact' : 'Unlock Contact',
+                icon: match.isUnlocked
+                    ? Icons.contact_phone_outlined
+                    : Icons.lock_open_outlined,
+                onPressed: () => context.push(
+                  UserRoutePaths.teacherMatchUnlockPath(match.matchId),
+                ),
+              ),
+              AppOutlinedButton(
+                label: 'Status History',
+                icon: Icons.timeline_outlined,
+                onPressed: () => _showHistoryDialog(context),
+              ),
+            ],
           ),
         ],
       ),
@@ -223,5 +328,69 @@ class _MatchListCard extends StatelessWidget {
       return 'Budget from ₹${min.toStringAsFixed(0)}';
     }
     return 'Budget up to ₹${max?.toStringAsFixed(0) ?? '0'}';
+  }
+}
+
+class _MatchHistoryDialog extends ConsumerWidget {
+  const _MatchHistoryDialog({required this.matchId});
+
+  final String matchId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final historyAsync = ref.watch(teacherMatchHistoryProvider(matchId));
+
+    return AlertDialog(
+      title: const Text('Match Status History'),
+      content: SizedBox(
+        width: 360,
+        child: historyAsync.when(
+          loading: () => const SizedBox(
+            height: 80,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Text(
+            error is TeacherApiException
+                ? error.message
+                : 'Unable to load status timeline.',
+            style: AppTypography.bodySmall,
+          ),
+          data: (entries) {
+            if (entries.isEmpty) {
+              return const Text(
+                'No transition audit entries recorded for this match yet.',
+                style: AppTypography.bodySmall,
+              );
+            }
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final entry in entries) ...[
+                  Text(
+                    entry.fromStatus == null
+                        ? entry.toStatus
+                        : '${entry.fromStatus} → ${entry.toStatus}',
+                    style: AppTypography.labelLarge,
+                  ),
+                  if (entry.reason != null && entry.reason!.trim().isNotEmpty)
+                    Text(
+                      entry.reason!.trim(),
+                      style: AppTypography.bodySmall,
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    );
   }
 }

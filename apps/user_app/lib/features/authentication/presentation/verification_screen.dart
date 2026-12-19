@@ -205,7 +205,8 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
               title: 'Confirmation Link Sent',
               message:
                   'We sent a verification link to $emailLabel. Open the link '
-                  'from your email inbox, then sign in below.',
+                  'from your email inbox, then sign in below.'
+                  '${widget.requestedRole != null ? ' Your selected ${widget.requestedRole == UserRole.teacher ? 'Teacher' : 'Parent'} onboarding role will activate automatically on sign-in.' : ''}',
             ),
             const SizedBox(height: AppSpacing.md),
             const AppStatusBanner(

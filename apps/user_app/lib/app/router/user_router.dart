@@ -28,10 +28,19 @@ import '../../features/parent/presentation/parent_requirement_detail_screen.dart
 import '../../features/parent/presentation/parent_requirement_wizard_screen.dart';
 import '../../features/parent/presentation/parent_requirements_screen.dart';
 import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
+import '../../features/teacher/presentation/teacher_availability_screen.dart';
+import '../../features/teacher/presentation/teacher_documents_screen.dart';
+import '../../features/teacher/presentation/teacher_edit_profile_screen.dart';
+import '../../features/teacher/presentation/teacher_experience_screen.dart';
 import '../../features/teacher/presentation/teacher_home_screen.dart';
 import '../../features/teacher/presentation/teacher_match_unlock_screen.dart';
 import '../../features/teacher/presentation/teacher_matches_screen.dart';
+import '../../features/teacher/presentation/teacher_onboarding_wizard_screen.dart';
+import '../../features/teacher/presentation/teacher_opportunities_screen.dart';
+import '../../features/teacher/presentation/teacher_opportunity_detail_screen.dart';
 import '../../features/teacher/presentation/teacher_profile_screen.dart';
+import '../../features/teacher/presentation/teacher_qualifications_screen.dart';
+import '../../features/teacher/presentation/teacher_subjects_screen.dart';
 import '../../shared/widgets/role_module_preview_screen.dart';
 
 /// Route paths specific to the User App.
@@ -119,8 +128,19 @@ abstract final class UserRoutePaths {
   /// Teacher home route.
   static const String teacherHome = '/teacher';
 
-  /// Teacher tuition opportunities tab (Milestone 3C).
+  /// Teacher multi-step onboarding wizard route.
+  static const String teacherOnboarding = '/teacher/onboarding';
+
+  /// Teacher tuition opportunities tab.
   static const String teacherOpportunities = '/teacher/opportunities';
+
+  /// Teacher open opportunity detail route template.
+  static const String teacherOpportunityDetail =
+      '/teacher/opportunities/:reqId';
+
+  /// Builds the opportunity detail route for [reqId].
+  static String teacherOpportunityDetailPath(String reqId) =>
+      '/teacher/opportunities/$reqId';
 
   /// Teacher assigned matches route.
   static const String teacherMatches = '/teacher/matches';
@@ -134,7 +154,25 @@ abstract final class UserRoutePaths {
   /// Teacher profile tab.
   static const String teacherProfile = '/teacher/profile';
 
-  /// Teacher profile edit route.
+  /// Complete Teacher profile editor route.
+  static const String teacherProfileEdit = '/teacher/profile/edit';
+
+  /// Teacher qualifications management route.
+  static const String teacherQualifications = '/teacher/qualifications';
+
+  /// Teacher teaching experience management route.
+  static const String teacherExperience = '/teacher/experience';
+
+  /// Teacher subjects & class levels management route.
+  static const String teacherSubjects = '/teacher/subjects';
+
+  /// Teacher service area & availability management route.
+  static const String teacherAvailability = '/teacher/availability';
+
+  /// Teacher verification status & document upload route.
+  static const String teacherDocuments = '/teacher/documents';
+
+  /// Teacher initial profile setup route.
   static const String teacherProfileSetup = '/teacher/profile-setup';
 
   /// Builds the unlock route for a concrete [matchId].
@@ -186,7 +224,11 @@ const Set<String> _unauthenticatedAllowedPaths = <String>{
 };
 
 /// Computes the deterministic fail-closed redirect for the User App router.
-String? resolveUserAppRedirect(AppUser? user, String location) {
+String? resolveUserAppRedirect(
+  AppUser? user,
+  String location, {
+  UserRole? pendingOnboardingRole,
+}) {
   final path = Uri.tryParse(location)?.path ?? location;
 
   if (user == null) {
@@ -222,6 +264,11 @@ String? resolveUserAppRedirect(AppUser? user, String location) {
           path == SharedRoutePaths.designSystem) {
         return null;
       }
+      if (pendingOnboardingRole == role) {
+        return role == UserRole.teacher
+            ? UserRoutePaths.teacherOnboarding
+            : UserRoutePaths.parentProfileSetup;
+      }
       return targetHome;
   }
 }
@@ -237,6 +284,10 @@ final userRouterProvider = Provider<GoRouter>((ref) {
     currentAppUserProvider,
     (_, __) => refreshNotifier.notify(),
   );
+  ref.listen<UserRole?>(
+    pendingOnboardingRoleProvider,
+    (_, __) => refreshNotifier.notify(),
+  );
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -245,6 +296,7 @@ final userRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) => resolveUserAppRedirect(
       ref.read(currentAppUserProvider),
       state.matchedLocation,
+      pendingOnboardingRole: ref.read(pendingOnboardingRoleProvider),
     ),
     errorBuilder: (context, state) => RouterErrorScreen(
       error: state.error,
@@ -377,17 +429,17 @@ final userRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const TeacherHomeScreen(),
       ),
       GoRoute(
+        path: UserRoutePaths.teacherOnboarding,
+        builder: (context, state) => const TeacherOnboardingWizardScreen(),
+      ),
+      GoRoute(
         path: UserRoutePaths.teacherOpportunities,
-        builder: (context, state) => const RoleModulePreviewScreen(
-          title: 'Opportunities',
-          roleLabel: 'Teacher',
-          activeRoutePath: UserRoutePaths.teacherOpportunities,
-          milestoneTag: 'Milestone 3C',
-          icon: Icons.explore_outlined,
-          description:
-              'Open tuition requirement browsing and teacher onboarding steps will be built in Milestone 3C.',
-          primaryActionLabel: 'Go to Existing Matches',
-          primaryActionRoute: UserRoutePaths.teacherMatches,
+        builder: (context, state) => const TeacherOpportunitiesScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherOpportunityDetail,
+        builder: (context, state) => TeacherOpportunityDetailScreen(
+          requirementId: state.pathParameters['reqId'] ?? '',
         ),
       ),
       GoRoute(
@@ -417,6 +469,30 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.teacherProfile,
         builder: (context, state) => const TeacherProfileScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherProfileEdit,
+        builder: (context, state) => const TeacherEditProfileScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherQualifications,
+        builder: (context, state) => const TeacherQualificationsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherExperience,
+        builder: (context, state) => const TeacherExperienceScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherSubjects,
+        builder: (context, state) => const TeacherSubjectsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherAvailability,
+        builder: (context, state) => const TeacherAvailabilityScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherDocuments,
+        builder: (context, state) => const TeacherDocumentsScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.teacherProfileSetup,

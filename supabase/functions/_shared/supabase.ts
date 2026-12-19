@@ -23,6 +23,47 @@ export interface AuthPrincipal {
   userId: string;
 }
 
+export type SelfProvisionableRole = 'parent' | 'teacher';
+
+export interface AuthUserIdentity {
+  userId: string;
+  emailConfirmed: boolean;
+  phoneConfirmed: boolean;
+  authPhone: string | null;
+  requestedRoleMeta: unknown;
+  phoneMeta: unknown;
+  fullNameMeta: unknown;
+}
+
+export interface ProvisionableProfileRow {
+  id: string;
+  status: AccountStatus;
+  active_user_role: SelfProvisionableRole | null;
+  email: string | null;
+  phone: string | null;
+  full_name: string;
+}
+
+export interface RoleProvisioningRepository {
+  getAuthUserIdentity(userId: string): Promise<AuthUserIdentity | null>;
+  getProvisionableProfile(userId: string): Promise<ProvisionableProfileRow | null>;
+  listActiveRoles(userId: string): Promise<AppRole[]>;
+  hasRevokedRole(userId: string, role: SelfProvisionableRole): Promise<boolean>;
+  insertActiveRole(
+    userId: string,
+    role: SelfProvisionableRole,
+  ): Promise<'inserted' | 'already_exists'>;
+  ensureDomainProfile(userId: string, role: SelfProvisionableRole): Promise<void>;
+  setInitialActiveUserRoleIfNull(
+    userId: string,
+    role: SelfProvisionableRole,
+  ): Promise<SelfProvisionableRole | null>;
+  syncProfileOptionalDetails(
+    userId: string,
+    patch: { phone?: string | null; fullName?: string | null },
+  ): Promise<void>;
+}
+
 export class DbError extends Error {
   readonly pgCode: string | null;
 
@@ -561,6 +602,146 @@ export function createServiceRoleRepository(
         metadata: input.metadata,
       });
       if (error) throw new DbError(error.message, extractPgCode(error));
+    },
+  };
+}
+
+export function createRoleProvisioningRepository(
+  supabaseUrl: string,
+  supabaseServiceRoleKey: string,
+): RoleProvisioningRepository {
+  const db = createClient(supabaseUrl, supabaseServiceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+
+  return {
+    async getAuthUserIdentity(userId: string): Promise<AuthUserIdentity | null> {
+      const { data, error } = await db.auth.admin.getUserById(userId);
+      if (error || !data?.user) {
+        return null;
+      }
+      const user = data.user;
+      const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+      return {
+        userId: user.id,
+        emailConfirmed: Boolean(user.email_confirmed_at),
+        phoneConfirmed: Boolean(user.phone_confirmed_at),
+        authPhone: typeof user.phone === 'string' && user.phone.trim() ? user.phone.trim() : null,
+        requestedRoleMeta: meta.requested_role,
+        phoneMeta: meta.phone,
+        fullNameMeta: meta.full_name,
+      };
+    },
+
+    async getProvisionableProfile(userId: string): Promise<ProvisionableProfileRow | null> {
+      const { data, error } = await db
+        .from('profiles')
+        .select('id, status, active_user_role, email, phone, full_name')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error) throw new DbError(error.message, extractPgCode(error));
+      return data as ProvisionableProfileRow | null;
+    },
+
+    async listActiveRoles(userId: string): Promise<AppRole[]> {
+      const { data, error } = await db
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .is('revoked_at', null);
+      if (error) throw new DbError(error.message, extractPgCode(error));
+      return (data ?? []).map((row) => (row as { role: AppRole }).role);
+    },
+
+    async hasRevokedRole(userId: string, role: SelfProvisionableRole): Promise<boolean> {
+      const { data, error } = await db
+        .from('user_roles')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('role', role)
+        .not('revoked_at', 'is', null)
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new DbError(error.message, extractPgCode(error));
+      return data !== null;
+    },
+
+    async insertActiveRole(
+      userId: string,
+      role: SelfProvisionableRole,
+    ): Promise<'inserted' | 'already_exists'> {
+      const { error } = await db.from('user_roles').insert({
+        user_id: userId,
+        role,
+        granted_by: userId,
+      });
+      if (!error) {
+        return 'inserted';
+      }
+      if (extractPgCode(error) === '23505') {
+        return 'already_exists';
+      }
+      throw new DbError(error.message, extractPgCode(error));
+    },
+
+    async ensureDomainProfile(userId: string, role: SelfProvisionableRole): Promise<void> {
+      const table = role === 'teacher' ? 'teacher_profiles' : 'parent_profiles';
+      const { error } = await db
+        .from(table)
+        .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true });
+      if (error) throw new DbError(error.message, extractPgCode(error));
+    },
+
+    async setInitialActiveUserRoleIfNull(
+      userId: string,
+      role: SelfProvisionableRole,
+    ): Promise<SelfProvisionableRole | null> {
+      const { data, error } = await db
+        .from('profiles')
+        .update({ active_user_role: role })
+        .eq('id', userId)
+        .is('active_user_role', null)
+        .select('active_user_role')
+        .maybeSingle();
+      if (error) throw new DbError(error.message, extractPgCode(error));
+      if (data && typeof (data as { active_user_role?: unknown }).active_user_role === 'string') {
+        return (data as { active_user_role: SelfProvisionableRole }).active_user_role;
+      }
+      const latest = await db
+        .from('profiles')
+        .select('active_user_role')
+        .eq('id', userId)
+        .maybeSingle();
+      if (latest.error) throw new DbError(latest.error.message, extractPgCode(latest.error));
+      return (latest.data as { active_user_role: SelfProvisionableRole | null } | null)
+        ?.active_user_role ?? null;
+    },
+
+    async syncProfileOptionalDetails(
+      userId: string,
+      patch: { phone?: string | null; fullName?: string | null },
+    ): Promise<void> {
+      if (patch.phone) {
+        const { error } = await db
+          .from('profiles')
+          .update({ phone: patch.phone })
+          .eq('id', userId)
+          .is('phone', null);
+        if (error && extractPgCode(error) !== '23505') {
+          throw new DbError(error.message, extractPgCode(error));
+        }
+      }
+      if (patch.fullName) {
+        const { error } = await db
+          .from('profiles')
+          .update({ full_name: patch.fullName })
+          .eq('id', userId)
+          .eq('full_name', '');
+        if (error) throw new DbError(error.message, extractPgCode(error));
+      }
     },
   };
 }

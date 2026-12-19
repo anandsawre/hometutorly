@@ -6,6 +6,7 @@ import 'package:hometutorly_design_system/hometutorly_design_system.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 import 'package:hometutorly_utils/hometutorly_utils.dart';
 
+import '../../../app/router/user_router.dart';
 import '../../authentication/presentation/widgets/auth_scaffold.dart';
 
 /// Location and address setup screen for authenticated Parent onboarding,
@@ -122,8 +123,15 @@ class _ParentAddressSetupScreenState
       leadingBackAction: _isSubmitting
           ? null
           : () {
+              final router = GoRouter.maybeOf(context);
+              if (router == null) return;
               if (context.canPop()) {
                 context.pop();
+              } else {
+                ref
+                    .read(currentAppUserProvider.notifier)
+                    .clearPendingOnboarding();
+                context.go(UserRoutePaths.parentHome);
               }
             },
       child: _saved
@@ -131,10 +139,19 @@ class _ParentAddressSetupScreenState
               title: 'Address Saved',
               message:
                   'Your address has been stored safely under RLS protection and stays private until contact unlock.',
-              actionLabel: 'Back',
+              actionLabel: GoRouter.maybeOf(context)?.canPop() == true
+                  ? 'Back'
+                  : 'Continue to Parent Dashboard',
               onAction: () {
+                final router = GoRouter.maybeOf(context);
+                if (router == null) return;
                 if (context.canPop()) {
                   context.pop();
+                } else {
+                  ref
+                      .read(currentAppUserProvider.notifier)
+                      .clearPendingOnboarding();
+                  context.go(UserRoutePaths.parentHome);
                 }
               },
             )

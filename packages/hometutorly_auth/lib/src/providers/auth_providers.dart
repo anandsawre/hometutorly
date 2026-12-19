@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hometutorly_api/hometutorly_api.dart';
+import 'package:hometutorly_core/hometutorly_core.dart' as core;
 import 'package:hometutorly_models/hometutorly_models.dart';
 
 import '../repositories/auth_repository.dart';
@@ -30,17 +33,45 @@ final authStateChangesProvider = StreamProvider<AuthState>(
   (ref) => ref.watch(authRepositoryProvider).onAuthStateChange,
 );
 
+/// Tracks whether the active session just completed initial role provisioning
+/// so the router directs first-time Parents/Teachers straight to onboarding.
+class PendingOnboardingRoleNotifier extends Notifier<UserRole?> {
+  @override
+  UserRole? build() => null;
+
+  /// Records [role] as awaiting initial onboarding navigation.
+  void setRole(UserRole? role) {
+    if (role == UserRole.parent || role == UserRole.teacher || role == null) {
+      state = role;
+    }
+  }
+
+  /// Clears any pending post-provisioning onboarding target.
+  void clear() => state = null;
+}
+
+/// Provides the newly provisioned role awaiting first-time onboarding routing.
+final pendingOnboardingRoleProvider =
+    NotifierProvider<PendingOnboardingRoleNotifier, UserRole?>(
+  PendingOnboardingRoleNotifier.new,
+);
+
 /// Manages the synchronized [AppUser] state (profile + active roles) for routing.
 class CurrentAppUserNotifier extends Notifier<AppUser?> {
+  Future<AppUser?>? _inFlightRefresh;
+  final Set<String> _attemptedAutoProvisionKeys = <String>{};
+
   @override
   AppUser? build() {
     ref.listen<AsyncValue<AuthState>>(authStateChangesProvider, (_, next) {
       next.whenData((authState) {
         if (authState.session == null) {
+          _attemptedAutoProvisionKeys.clear();
+          ref.read(pendingOnboardingRoleProvider.notifier).clear();
           state = null;
         } else {
           // Intentionally fire-and-forget hydration upon auth state change.
-          refresh();
+          unawaited(refresh());
         }
       });
     });
@@ -48,10 +79,105 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
   }
 
   /// Hydrates [state] from [AuthRepository.fetchCurrentAppUser].
-  Future<AppUser?> refresh() async {
-    final user = await ref.read(authRepositoryProvider).fetchCurrentAppUser();
+  ///
+  /// When an active newly registered user has zero user-app roles yet and
+  /// holds a valid non-privileged registration `requested_role` (`parent` or
+  /// `teacher`), triggers server-side `enable-user-role` provisioning once per
+  /// session.
+  Future<AppUser?> refresh() => _refreshInternal(retryAutoProvision: false);
+
+  /// Retries server-side registration role provisioning if needed and reloads
+  /// [state].
+  Future<AppUser?> retryProvisioningAndRefresh() =>
+      _refreshInternal(retryAutoProvision: true);
+
+  Future<AppUser?> _refreshInternal({required bool retryAutoProvision}) async {
+    final existing = _inFlightRefresh;
+    if (existing != null) {
+      final result = await existing;
+      if (!retryAutoProvision) {
+        return result;
+      }
+    }
+
+    final future = _performRefresh(retryAutoProvision: retryAutoProvision);
+    _inFlightRefresh = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightRefresh, future)) {
+        _inFlightRefresh = null;
+      }
+    }
+  }
+
+  Future<AppUser?> _performRefresh({required bool retryAutoProvision}) async {
+    final repo = ref.read(authRepositoryProvider);
+    var user = await repo.fetchCurrentAppUser();
+    final requestedRole = repo.pendingRegistrationRole;
+
+    if (user != null &&
+        user.status == AccountStatus.active &&
+        user.userAppRoles.isEmpty &&
+        !user.roles.contains(UserRole.admin) &&
+        !user.roles.contains(UserRole.superAdmin) &&
+        requestedRole != null) {
+      final attemptKey = '${user.id}:${requestedRole.name}';
+      if (retryAutoProvision ||
+          !_attemptedAutoProvisionKeys.contains(attemptKey)) {
+        _attemptedAutoProvisionKeys.add(attemptKey);
+        try {
+          final provision = await repo.provisionUserRole(role: requestedRole);
+          final refreshed = await repo.fetchCurrentAppUser();
+          if (refreshed != null) {
+            user = refreshed;
+            if (provision.provisioned &&
+                refreshed.userAppRoles.contains(provision.role) &&
+                (refreshed.activeUserRole == provision.role ||
+                    refreshed.userAppRoles.length == 1)) {
+              ref
+                  .read(pendingOnboardingRoleProvider.notifier)
+                  .setRole(provision.role);
+            }
+          }
+        } on core.AppException {
+          // Leave user in OnboardingRequiredScreen so errors can be surfaced and retried safely.
+        }
+      }
+    }
+
     state = user;
     return user;
+  }
+
+  /// Explicitly invokes server-side provisioning for non-privileged [role]
+  /// (`parent` or `teacher`) and refreshes [state].
+  Future<AppUser?> provisionRole(UserRole role) async {
+    if (role != UserRole.parent && role != UserRole.teacher) {
+      throw const core.AuthException(
+        'Self-service onboarding supports only Parent or Teacher roles.',
+      );
+    }
+
+    final repo = ref.read(authRepositoryProvider);
+    final result = await repo.provisionUserRole(role: role);
+    final refreshed = await repo.fetchCurrentAppUser();
+
+    if (refreshed != null &&
+        result.provisioned &&
+        refreshed.userAppRoles.contains(result.role) &&
+        (refreshed.activeUserRole == result.role ||
+            refreshed.userAppRoles.length == 1)) {
+      ref.read(pendingOnboardingRoleProvider.notifier).setRole(result.role);
+    }
+
+    state = refreshed;
+    return refreshed;
+  }
+
+  /// Clears any pending post-provisioning onboarding route target.
+  void clearPendingOnboarding() {
+    ref.read(pendingOnboardingRoleProvider.notifier).clear();
   }
 
   /// Signs in with email/password and hydrates [state].
@@ -61,7 +187,7 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
   }) async {
     final repo = ref.read(authRepositoryProvider);
     await repo.signInWithEmailPassword(email: email, password: password);
-    return refresh();
+    return retryProvisioningAndRefresh();
   }
 
   /// Requests a Phone OTP login code for [phone].
@@ -77,7 +203,7 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
   }) async {
     final repo = ref.read(authRepositoryProvider);
     await repo.verifyPhoneOtp(phone: phone, token: token);
-    return refresh();
+    return retryProvisioningAndRefresh();
   }
 
   /// Registers a new account and hydrates [state] if a session is immediately open.
@@ -97,7 +223,7 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
       phone: phone,
     );
     if (result.sessionEstablished) {
-      await refresh();
+      await retryProvisioningAndRefresh();
     }
     return result;
   }
@@ -129,6 +255,7 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
 
   /// Switches `profiles.active_user_role` and updates [state].
   Future<AppUser> switchActiveRole(UserRole role) async {
+    ref.read(pendingOnboardingRoleProvider.notifier).clear();
     final updated = await ref.read(authRepositoryProvider).switchActiveRole(
           role,
         );
@@ -138,6 +265,8 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
 
   /// Signs out and clears [state].
   Future<void> signOut() async {
+    _attemptedAutoProvisionKeys.clear();
+    ref.read(pendingOnboardingRoleProvider.notifier).clear();
     await ref.read(authRepositoryProvider).signOut();
     state = null;
   }

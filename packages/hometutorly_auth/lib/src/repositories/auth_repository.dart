@@ -1,7 +1,44 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:hometutorly_api/hometutorly_api.dart';
 import 'package:hometutorly_core/hometutorly_core.dart' as core;
 import 'package:hometutorly_models/hometutorly_models.dart';
+
+/// Parses a non-privileged onboarding role (`parent` or `teacher`).
+UserRole? parseOnboardingUserRole(Object? raw) {
+  if (raw is! String) return null;
+  return switch (raw.trim().toLowerCase()) {
+    'parent' => UserRole.parent,
+    'teacher' => UserRole.teacher,
+    _ => null,
+  };
+}
+
+/// Outcome returned by the server-side `enable-user-role` Edge Function.
+@immutable
+class RoleProvisionResult {
+  /// Creates a [RoleProvisionResult].
+  const RoleProvisionResult({
+    required this.role,
+    required this.provisioned,
+    this.alreadyAssigned = false,
+    this.activeUserRole,
+  });
+
+  /// Provisioned non-privileged role (`parent` or `teacher`).
+  final UserRole role;
+
+  /// `true` when this call newly inserted the role row into `user_roles`.
+  final bool provisioned;
+
+  /// `true` when the role already existed on the account (idempotent call).
+  final bool alreadyAssigned;
+
+  /// Server-resolved `profiles.active_user_role`, if set.
+  final UserRole? activeUserRole;
+}
 
 /// Outcome emitted after initiating account registration.
 @immutable
@@ -83,6 +120,15 @@ abstract interface class AuthRepository {
   /// Currently signed-in Supabase user, if any.
   User? get currentUser;
 
+  /// Registration role metadata requested at sign-up (`parent` or `teacher`).
+  UserRole? get pendingRegistrationRole;
+
+  /// Invokes the authenticated server-side `enable-user-role` Edge Function to
+  /// safely provision a non-privileged [role] (`parent` or `teacher`) and
+  /// initialize the corresponding domain profile (`parent_profiles` /
+  /// `teacher_profiles`).
+  Future<RoleProvisionResult> provisionUserRole({UserRole? role});
+
   /// Signs in with [email] and [password].
   Future<void> signInWithEmailPassword({
     required String email,
@@ -157,6 +203,16 @@ class UninitializedAuthRepository implements AuthRepository {
 
   @override
   User? get currentUser => null;
+
+  @override
+  UserRole? get pendingRegistrationRole => null;
+
+  @override
+  Future<RoleProvisionResult> provisionUserRole({UserRole? role}) async {
+    throw const core.ConfigurationException(
+      'Supabase has not been initialized.',
+    );
+  }
 
   @override
   Future<AppUser?> fetchCurrentAppUser() async => null;
@@ -246,9 +302,78 @@ class UninitializedAuthRepository implements AuthRepository {
 /// Supabase-backed implementation of [AuthRepository].
 class SupabaseAuthRepository implements AuthRepository {
   /// Creates a [SupabaseAuthRepository] using [client].
-  const SupabaseAuthRepository(this._client);
+  const SupabaseAuthRepository(
+    this._client, {
+    this.requestTimeout = const Duration(seconds: 25),
+  });
 
   final SupabaseClient _client;
+
+  /// Timeout applied to server-side Edge Function invocations.
+  final Duration requestTimeout;
+
+  static Map<String, dynamic>? _asStringKeyMap(Object? value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map<Object?, Object?>) {
+      return value.map(
+        (key, val) => MapEntry(key?.toString() ?? '', val),
+      );
+    }
+    if (value is String && value.trim().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /// Parses JSON returned by `enable-user-role`.
+  @visibleForTesting
+  static RoleProvisionResult parseProvisionRoleResponse(Object? data) {
+    final map = _asStringKeyMap(data);
+    if (map == null || map['ok'] != true) {
+      final errObj = _asStringKeyMap(map?['error']);
+      throw core.AuthException(
+        (errObj?['message'] as String?) ??
+            'Role provisioning returned an unexpected response.',
+      );
+    }
+
+    final role = parseOnboardingUserRole(map['role']);
+    if (role == null) {
+      throw const core.AuthException(
+        'Role provisioning returned an unrecognized role.',
+      );
+    }
+
+    return RoleProvisionResult(
+      role: role,
+      provisioned: map['provisioned'] == true,
+      alreadyAssigned: map['already_assigned'] == true,
+      activeUserRole: parseOnboardingUserRole(map['active_user_role']),
+    );
+  }
+
+  /// Maps an Edge Function [FunctionException] into a safe [core.AuthException].
+  @visibleForTesting
+  static core.AuthException mapProvisionFunctionException(
+    FunctionException error,
+  ) {
+    final detailsMap = _asStringKeyMap(error.details);
+    final errObj = _asStringKeyMap(detailsMap?['error']);
+    final message = (errObj?['message'] as String?) ??
+        (detailsMap?['message'] as String?) ??
+        error.reasonPhrase ??
+        'Role provisioning failed (HTTP ${error.status}).';
+    return core.AuthException(message, cause: error);
+  }
 
   @override
   Stream<AuthState> get onAuthStateChange => _client.auth.onAuthStateChange;
@@ -258,6 +383,51 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   User? get currentUser => _client.auth.currentUser;
+
+  @override
+  UserRole? get pendingRegistrationRole => parseOnboardingUserRole(
+        _client.auth.currentUser?.userMetadata?['requested_role'],
+      );
+
+  @override
+  Future<RoleProvisionResult> provisionUserRole({UserRole? role}) async {
+    if (role != null && role != UserRole.parent && role != UserRole.teacher) {
+      throw const core.AuthException(
+        'Self-service onboarding supports only Parent or Teacher roles.',
+      );
+    }
+
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw const core.AuthException('No authenticated user session.');
+    }
+
+    try {
+      final body = <String, dynamic>{
+        if (role != null) 'role': role.name,
+      };
+      final response = await _client.functions
+          .invoke('enable-user-role', body: body)
+          .timeout(requestTimeout);
+      return parseProvisionRoleResponse(response.data);
+    } on TimeoutException catch (error, stackTrace) {
+      throw core.AuthException(
+        'Role setup timed out. Tap Refresh Account Status to retry.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    } on FunctionException catch (error) {
+      throw mapProvisionFunctionException(error);
+    } on core.AuthException {
+      rethrow;
+    } on Exception catch (error, stackTrace) {
+      throw core.AuthException(
+        'Unable to complete server-side role provisioning.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 
   @override
   Future<void> signInWithEmailPassword({

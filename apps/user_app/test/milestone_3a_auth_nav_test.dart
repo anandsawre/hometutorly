@@ -549,7 +549,10 @@ void main() {
 
       await tester.tap(find.text('Opportunities'));
       await tester.pumpAndSettle();
-      expect(find.text('Opportunities Coming in Milestone 3C'), findsOneWidget);
+      expect(
+        find.text('Filter Open Tuition Requirements'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Matches'));
       await tester.pumpAndSettle();

@@ -60,7 +60,8 @@ class EnvConfig {
     if (missing.isNotEmpty) {
       throw ConfigurationException(
         'Missing required environment configuration: ${missing.join(', ')}. '
-        'Pass them via --dart-define or --dart-define-from-file=.env.dev.json.',
+        'Pass them via --dart-define or '
+        '--dart-define-from-file=.env.development.json.',
       );
     }
 

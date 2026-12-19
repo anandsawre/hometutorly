@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hometutorly_api/hometutorly_api.dart';
 import 'package:hometutorly_auth/hometutorly_auth.dart';
@@ -5,11 +6,20 @@ import 'package:hometutorly_core/hometutorly_core.dart' as core;
 import 'package:hometutorly_models/hometutorly_models.dart';
 
 class _FakeAuthRepository implements AuthRepository {
-  _FakeAuthRepository(this._user);
+  _FakeAuthRepository(
+    this._user, {
+    UserRole? pendingRole,
+  }) : _pendingRegistrationRole = pendingRole;
 
   AppUser? _user;
+  UserRole? _pendingRegistrationRole;
   UserRole? switchedTo;
   bool signedOut = false;
+  int provisionCallCount = 0;
+  final List<UserRole?> provisionedRolesRequested = <UserRole?>[];
+  core.AppException? provisionError;
+  bool nextSessionEstablishedOnSignUp = false;
+  Duration provisionDelay = Duration.zero;
 
   String? resetEmailRequested;
   String? resentVerificationEmail;
@@ -23,6 +33,9 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   User? get currentUser => null;
+
+  @override
+  UserRole? get pendingRegistrationRole => _pendingRegistrationRole;
 
   @override
   Future<AppUser?> fetchCurrentAppUser() async => _user;
@@ -45,10 +58,59 @@ class _FakeAuthRepository implements AuthRepository {
         requestedRole == UserRole.superAdmin) {
       throw const core.AuthException('Disallowed registration role.');
     }
+    _pendingRegistrationRole = requestedRole;
+    if (nextSessionEstablishedOnSignUp) {
+      _user = AppUser(
+        id: '33333333-3333-3333-3333-333333333333',
+        email: email.trim(),
+        fullName: fullName.trim(),
+        phone: phone?.trim(),
+      );
+    }
     return SignUpResult(
       email: email.trim(),
-      sessionEstablished: false,
+      sessionEstablished: nextSessionEstablishedOnSignUp,
       requestedRole: requestedRole,
+    );
+  }
+
+  @override
+  Future<RoleProvisionResult> provisionUserRole({UserRole? role}) async {
+    if (role != null && role != UserRole.parent && role != UserRole.teacher) {
+      throw const core.AuthException(
+        'Self-service onboarding supports only Parent or Teacher roles.',
+      );
+    }
+    provisionCallCount += 1;
+    provisionedRolesRequested.add(role);
+    if (provisionDelay > Duration.zero) {
+      await Future<void>.delayed(provisionDelay);
+    }
+    if (provisionError != null) {
+      throw provisionError!;
+    }
+    final resolved = role ?? _pendingRegistrationRole;
+    if (resolved == null) {
+      throw const core.AuthException('No onboarding role provided.');
+    }
+    final currentRoles = <UserRole>[...?_user?.roles];
+    final wasAlreadyAssigned = currentRoles.contains(resolved);
+    if (!wasAlreadyAssigned) {
+      currentRoles.add(resolved);
+    }
+    final nextActive =
+        _user?.activeUserRole ?? (currentRoles.length == 1 ? resolved : null);
+    if (_user != null) {
+      _user = _user!.copyWith(
+        roles: currentRoles,
+        activeUserRole: nextActive,
+      );
+    }
+    return RoleProvisionResult(
+      role: resolved,
+      provisioned: !wasAlreadyAssigned,
+      alreadyAssigned: wasAlreadyAssigned,
+      activeUserRole: nextActive,
     );
   }
 
@@ -168,13 +230,27 @@ void main() {
     expect(signUp.requestedRole, UserRole.parent);
 
     await expectLater(
+      repo.provisionUserRole(role: UserRole.admin),
+      throwsA(isA<core.AuthException>()),
+    );
+    await expectLater(
+      repo.provisionUserRole(role: UserRole.superAdmin),
+      throwsA(isA<core.AuthException>()),
+    );
+    await expectLater(
       repo.signUpWithEmailPassword(
-        email: 'bad@example.com',
+        email: 'bad2@example.com',
         password: 'Password123!',
-        fullName: 'Attacker',
-        requestedRole: UserRole.admin,
+        fullName: 'Attacker 2',
+        requestedRole: UserRole.superAdmin,
       ),
       throwsA(isA<core.AuthException>()),
+    );
+
+    const uninit = UninitializedAuthRepository();
+    await expectLater(
+      uninit.provisionUserRole(role: UserRole.teacher),
+      throwsA(isA<core.ConfigurationException>()),
     );
 
     await repo.resendEmailVerification(email: 'newparent@example.com');
@@ -203,5 +279,166 @@ void main() {
       ),
       throwsA(isA<core.AuthException>()),
     );
+  });
+
+  group('Role provisioning helpers & CurrentAppUserNotifier', () {
+    test(
+        'parseOnboardingUserRole allows only parent/teacher and rejects admin/super_admin',
+        () {
+      expect(parseOnboardingUserRole('teacher'), UserRole.teacher);
+      expect(parseOnboardingUserRole(' PARENT '), UserRole.parent);
+      expect(parseOnboardingUserRole('admin'), isNull);
+      expect(parseOnboardingUserRole('super_admin'), isNull);
+      expect(parseOnboardingUserRole(null), isNull);
+
+      final parsed = SupabaseAuthRepository.parseProvisionRoleResponse(
+        <String, dynamic>{
+          'ok': true,
+          'role': 'teacher',
+          'provisioned': true,
+          'already_assigned': false,
+          'active_user_role': 'teacher',
+        },
+      );
+      expect(parsed.role, UserRole.teacher);
+      expect(parsed.provisioned, isTrue);
+      expect(parsed.activeUserRole, UserRole.teacher);
+
+      expect(
+        () => SupabaseAuthRepository.parseProvisionRoleResponse(
+          <String, dynamic>{'ok': true, 'role': 'super_admin'},
+        ),
+        throwsA(isA<core.AuthException>()),
+      );
+    });
+
+    test(
+        'Teacher sign-in auto-provisions role and sets pending onboarding target',
+        () async {
+      final repo = _FakeAuthRepository(
+        const AppUser(
+          id: 'teacher-new-1',
+          email: 'newteacher@example.com',
+          fullName: 'New Teacher',
+        ),
+        pendingRole: UserRole.teacher,
+      );
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      // Coalesce concurrent refresh calls into single server provisioning.
+      final notifier = container.read(currentAppUserProvider.notifier);
+      final results = await Future.wait([
+        notifier.refresh(),
+        notifier.refresh(),
+      ]);
+
+      expect(repo.provisionCallCount, 1);
+      expect(repo.provisionedRolesRequested, [UserRole.teacher]);
+      expect(results[0]?.roles, [UserRole.teacher]);
+      expect(results[0]?.activeUserRole, UserRole.teacher);
+      expect(
+        container.read(pendingOnboardingRoleProvider),
+        UserRole.teacher,
+      );
+
+      await notifier.signOut();
+      expect(container.read(currentAppUserProvider), isNull);
+      expect(container.read(pendingOnboardingRoleProvider), isNull);
+    });
+
+    test('Parent signup with immediate session auto-provisions parent role',
+        () async {
+      final repo = _FakeAuthRepository(null)
+        ..nextSessionEstablishedOnSignUp = true;
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final result = await container
+          .read(currentAppUserProvider.notifier)
+          .signUpWithEmailPassword(
+            email: 'newparent@example.com',
+            password: 'Password123!',
+            fullName: 'New Parent',
+            requestedRole: UserRole.parent,
+          );
+
+      expect(result.sessionEstablished, isTrue);
+      expect(repo.provisionCallCount, 1);
+      expect(
+        container.read(currentAppUserProvider)?.roles,
+        [UserRole.parent],
+      );
+      expect(
+        container.read(pendingOnboardingRoleProvider),
+        UserRole.parent,
+      );
+    });
+
+    test(
+        'Suspended users, admin-only, and dual-role accounts preserve security invariants',
+        () async {
+      final suspendedRepo = _FakeAuthRepository(
+        const AppUser(
+          id: 'susp-1',
+          email: 'susp@example.com',
+          status: AccountStatus.suspended,
+        ),
+        pendingRole: UserRole.teacher,
+      );
+      final suspendedContainer = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(suspendedRepo)],
+      );
+      addTearDown(suspendedContainer.dispose);
+
+      final suspendedUser = await suspendedContainer
+          .read(currentAppUserProvider.notifier)
+          .refresh();
+      expect(suspendedUser?.status, AccountStatus.suspended);
+      expect(suspendedRepo.provisionCallCount, 0);
+      expect(
+        suspendedContainer.read(pendingOnboardingRoleProvider),
+        isNull,
+      );
+
+      final dualRepo = _FakeAuthRepository(
+        const AppUser(
+          id: 'dual-1',
+          email: 'dual@example.com',
+          roles: [UserRole.parent, UserRole.teacher],
+        ),
+        pendingRole: UserRole.teacher,
+      );
+      final dualContainer = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(dualRepo)],
+      );
+      addTearDown(dualContainer.dispose);
+
+      final dualUser =
+          await dualContainer.read(currentAppUserProvider.notifier).refresh();
+      expect(dualRepo.provisionCallCount, 0);
+      expect(dualUser?.activeUserRole, isNull);
+      expect(
+        dualUser?.resolveUserAppRole(),
+        isA<UserAppRoleSelectionRequired>(),
+      );
+
+      await expectLater(
+        dualContainer
+            .read(currentAppUserProvider.notifier)
+            .provisionRole(UserRole.admin),
+        throwsA(isA<core.AuthException>()),
+      );
+      await expectLater(
+        dualContainer
+            .read(currentAppUserProvider.notifier)
+            .provisionRole(UserRole.superAdmin),
+        throwsA(isA<core.AuthException>()),
+      );
+    });
   });
 }

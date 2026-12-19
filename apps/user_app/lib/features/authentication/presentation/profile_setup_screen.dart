@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hometutorly_auth/hometutorly_auth.dart';
 import 'package:hometutorly_core/hometutorly_core.dart';
 import 'package:hometutorly_design_system/hometutorly_design_system.dart';
+import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 import 'package:hometutorly_utils/hometutorly_utils.dart';
 
+import '../../../app/router/user_router.dart';
 import 'widgets/auth_scaffold.dart';
 
 /// Shared profile setup screen updating `public.profiles.full_name` and
@@ -82,6 +84,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     final email = user?.email?.trim();
     final emailRequiredForPhoneClear = email == null || email.isEmpty;
+    final hasParentPortal =
+        user != null && user.userAppRoles.contains(UserRole.parent);
+    final router = GoRouter.maybeOf(context);
+    final canGoToParentOnboarding = router != null && hasParentPortal;
 
     return AuthCenteredCardScaffold(
       appBarTitle: 'Profile Setup',
@@ -97,12 +103,18 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       showBrandHeader: false,
       title: 'Basic Profile Details',
       subtitle: 'Keep your name and verified contact details up to date.',
-      badgeLabel: 'Profile',
+      badgeLabel: canGoToParentOnboarding ? 'Parent Onboarding' : 'Profile',
       leadingBackAction: _isSubmitting
           ? null
           : () {
+              if (router == null) return;
               if (context.canPop()) {
                 context.pop();
+              } else if (hasParentPortal) {
+                ref
+                    .read(currentAppUserProvider.notifier)
+                    .clearPendingOnboarding();
+                context.go(UserRoutePaths.parentHome);
               }
             },
       child: Form(
@@ -161,6 +173,29 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               isLoading: _isSubmitting,
               onPressed: _submit,
             ),
+            if (canGoToParentOnboarding) ...[
+              const SizedBox(height: AppSpacing.sm),
+              SecondaryButton(
+                label: 'Continue to Address Setup',
+                icon: Icons.location_on_outlined,
+                isExpanded: true,
+                onPressed: _isSubmitting
+                    ? null
+                    : () => context.go(UserRoutePaths.parentAddressSetup),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextButton(
+                onPressed: _isSubmitting
+                    ? null
+                    : () {
+                        ref
+                            .read(currentAppUserProvider.notifier)
+                            .clearPendingOnboarding();
+                        context.go(UserRoutePaths.parentHome);
+                      },
+                child: const Text('Skip to Parent Dashboard'),
+              ),
+            ],
           ],
         ),
       ),

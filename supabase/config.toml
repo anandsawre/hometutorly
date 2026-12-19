@@ -35,6 +35,9 @@ file_size_limit = "10MiB"
 [functions.health-check]
 verify_jwt = false
 
+[functions.enable-user-role]
+verify_jwt = true
+
 [functions.create-payment-order]
 verify_jwt = true
 

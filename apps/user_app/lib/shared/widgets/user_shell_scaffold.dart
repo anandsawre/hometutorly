@@ -126,6 +126,7 @@ class UserShellScaffold extends ConsumerWidget {
       selectedIndex: selectedIndex,
       onSelectDestination: (index) {
         final destination = destinations[index];
+        ref.read(currentAppUserProvider.notifier).clearPendingOnboarding();
         context.go(destination.routePath);
       },
       actions: [
