@@ -130,6 +130,63 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: extension.divider),
         ),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colorScheme.surface,
+        indicatorColor: extension.brandSurface,
+        elevation: AppElevation.none,
+        surfaceTintColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : extension.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => AppTypography.labelSmall.copyWith(
+            color: states.contains(WidgetState.selected)
+                ? colorScheme.primary
+                : extension.textSecondary,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+          ),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: colorScheme.surface,
+        indicatorColor: extension.brandSurface,
+        selectedIconTheme: IconThemeData(color: colorScheme.primary),
+        unselectedIconTheme: IconThemeData(color: extension.textSecondary),
+        selectedLabelTextStyle: AppTypography.labelMedium.copyWith(
+          color: colorScheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelTextStyle: AppTypography.labelMedium.copyWith(
+          color: extension.textSecondary,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: extension.brandSurface,
+        selectedColor: colorScheme.primary,
+        labelStyle: AppTypography.labelMedium.copyWith(
+          color: extension.textPrimary,
+        ),
+        side: BorderSide(color: extension.border),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: AppTypography.bodySmall.copyWith(
+          color: AppColors.onPrimary,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+      ),
     );
   }
 }

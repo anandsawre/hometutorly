@@ -47,6 +47,7 @@ class _TeacherMatchUnlockScreenState
     return UserShellScaffold(
       title: 'Unlock Contact',
       roleLabel: 'Teacher',
+      activeRoutePath: UserRoutePaths.teacherMatches,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

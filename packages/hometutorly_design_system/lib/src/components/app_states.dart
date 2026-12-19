@@ -136,3 +136,75 @@ class AppErrorState extends StatelessWidget {
     );
   }
 }
+
+/// Standard success-state view with confirmation icon, message, and optional CTA.
+class AppSuccessState extends StatelessWidget {
+  /// Creates an [AppSuccessState].
+  const AppSuccessState({
+    required this.title,
+    required this.message,
+    super.key,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  /// Success headline.
+  final String title;
+
+  /// Supporting explanation text.
+  final String message;
+
+  /// Optional primary CTA button label.
+  final String? actionLabel;
+
+  /// Optional CTA callback.
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: themeExt.successSurface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check_circle_outline,
+                size: AppDimensions.iconXl,
+                color: themeExt.success,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              title,
+              style: AppTypography.titleMedium.copyWith(
+                color: themeExt.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              message,
+              style: AppTypography.bodySmall.copyWith(
+                color: themeExt.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(label: actionLabel!, onPressed: onAction),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

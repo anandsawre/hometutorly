@@ -16,6 +16,7 @@ class TeacherHomeScreen extends StatelessWidget {
     return UserShellScaffold(
       title: 'Teacher Home',
       roleLabel: 'Teacher',
+      activeRoutePath: UserRoutePaths.teacherHome,
       body: AppCard(
         title: 'Teacher Workspace',
         subtitle: 'Assigned tuition matches and verified contact unlocks',

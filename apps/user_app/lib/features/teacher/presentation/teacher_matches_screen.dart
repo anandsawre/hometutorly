@@ -21,6 +21,7 @@ class TeacherMatchesScreen extends ConsumerWidget {
     return UserShellScaffold(
       title: 'Matched Tuitions',
       roleLabel: 'Teacher',
+      activeRoutePath: UserRoutePaths.teacherMatches,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

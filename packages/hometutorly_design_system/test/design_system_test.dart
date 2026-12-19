@@ -176,5 +176,92 @@ void main() {
 
       expect(find.text('Bounded'), findsOneWidget);
     });
+
+    testWidgets(
+      'AppAdaptiveNavShell adapts between mobile NavigationBar and desktop NavigationRail',
+      (tester) async {
+        const destinations = [
+          AppNavDestination(
+            label: 'Home',
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home,
+            routePath: '/home',
+          ),
+          AppNavDestination(
+            label: 'Profile',
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
+            routePath: '/profile',
+          ),
+        ];
+
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: AppAdaptiveNavShell(
+              title: 'Parent Home',
+              roleLabel: 'Parent',
+              destinations: destinations,
+              selectedIndex: 0,
+              onSelectDestination: (_) {},
+              body: const Text('Mobile Content'),
+            ),
+          ),
+        );
+
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(NavigationRail), findsNothing);
+
+        tester.view.physicalSize = const Size(1200, 800);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(NavigationRail), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'AppStatusBanner, AppStepIndicator, AppSkeletonCard and AppSuccessState render',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    const AppBrandMark(subtitle: 'Home Tuition Matching'),
+                    const AppStepIndicator(
+                      currentStep: 2,
+                      totalSteps: 4,
+                      title: 'Profile Setup',
+                    ),
+                    AppStatusBanner(
+                      title: 'Notice',
+                      message: 'Verify your email.',
+                      actionLabel: 'Resend',
+                      onAction: () {},
+                    ),
+                    const AppSkeletonCard(),
+                    const AppSuccessState(
+                      title: 'Saved',
+                      message: 'Details updated cleanly.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Step 2 of 4'), findsOneWidget);
+        expect(find.text('Verify your email.'), findsOneWidget);
+        expect(find.text('Saved'), findsOneWidget);
+      },
+    );
   });
 }

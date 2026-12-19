@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../extensions/app_theme_extension.dart';
 import '../radius/app_radius.dart';
+import '../shadows/app_shadows.dart';
 import '../spacing/app_spacing.dart';
 import '../typography/app_typography.dart';
 
-/// Standard surface card with optional header and tap interaction.
+/// Standard surface card with optional header, elevation, and tap interaction.
 class AppCard extends StatelessWidget {
   /// Creates an [AppCard].
   const AppCard({
@@ -17,6 +18,7 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.backgroundColor,
     this.onTap,
+    this.elevated = false,
   });
 
   /// Card body content.
@@ -39,6 +41,9 @@ class AppCard extends StatelessWidget {
 
   /// Optional tap callback.
   final VoidCallback? onTap;
+
+  /// Applies subtle elevation shadow ([AppShadows.sm]) when `true`.
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +90,7 @@ class AppCard extends StatelessWidget {
       ),
     );
 
-    return Material(
+    final card = Material(
       color: backgroundColor ?? themeExt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -98,6 +103,18 @@ class AppCard extends StatelessWidget {
               child: content,
             )
           : content,
+    );
+
+    if (!elevated) {
+      return card;
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppShadows.sm,
+      ),
+      child: card,
     );
   }
 }

@@ -23,6 +23,21 @@ abstract final class InputValidators {
     return null;
   }
 
+  /// Validates that [value] is an E.164 international phone number.
+  static String? phoneE164(
+    String? value, {
+    bool isRequired = true,
+  }) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return isRequired ? 'Phone number is required' : null;
+    }
+    if (!RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(trimmed)) {
+      return 'Enter phone number in E.164 format (e.g. +919876543210)';
+    }
+    return null;
+  }
+
   /// Validates that [value] has at least [minLength] characters.
   static String? minLength(
     String? value, {

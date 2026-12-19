@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hometutorly_auth/hometutorly_auth.dart';
 import 'package:hometutorly_design_system/hometutorly_design_system.dart';
@@ -6,21 +6,67 @@ import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 
 import '../../features/authentication/presentation/account_blocked_screen.dart';
+import '../../features/authentication/presentation/forgot_password_screen.dart';
 import '../../features/authentication/presentation/onboarding_required_screen.dart';
+import '../../features/authentication/presentation/profile_setup_screen.dart';
+import '../../features/authentication/presentation/register_screen.dart';
 import '../../features/authentication/presentation/role_selection_screen.dart';
 import '../../features/authentication/presentation/sign_in_screen.dart';
+import '../../features/authentication/presentation/splash_screen.dart';
+import '../../features/authentication/presentation/verification_screen.dart';
+import '../../features/authentication/presentation/welcome_screen.dart';
+import '../../features/parent/presentation/parent_address_setup_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
+import '../../features/parent/presentation/parent_profile_screen.dart';
 import '../../features/teacher/presentation/teacher_home_screen.dart';
 import '../../features/teacher/presentation/teacher_match_unlock_screen.dart';
 import '../../features/teacher/presentation/teacher_matches_screen.dart';
+import '../../features/teacher/presentation/teacher_profile_screen.dart';
+import '../../shared/widgets/role_module_preview_screen.dart';
 
 /// Route paths specific to the User App.
 abstract final class UserRoutePaths {
+  /// Session bootstrap splash route.
+  static const String splash = '/splash';
+
+  /// Welcome & onboarding entry route.
+  static const String welcome = '/welcome';
+
+  /// Parent & Teacher registration route.
+  static const String register = '/register';
+
+  /// Email & Phone OTP verification route.
+  static const String verifyContact = '/verify-contact';
+
+  /// Password reset route.
+  static const String forgotPassword = '/forgot-password';
+
   /// Parent home route.
   static const String parentHome = '/parent';
 
+  /// Parent tutor discovery tab (Milestone 3B/3C).
+  static const String parentFindTeachers = '/parent/find-teachers';
+
+  /// Parent requirements tab (Milestone 3B).
+  static const String parentRequirements = '/parent/requirements';
+
+  /// Parent messages tab (Milestone 3E).
+  static const String parentMessages = '/parent/messages';
+
+  /// Parent profile tab.
+  static const String parentProfile = '/parent/profile';
+
+  /// Parent profile edit route.
+  static const String parentProfileSetup = '/parent/profile-setup';
+
+  /// Parent location and address setup route.
+  static const String parentAddressSetup = '/parent/address-setup';
+
   /// Teacher home route.
   static const String teacherHome = '/teacher';
+
+  /// Teacher tuition opportunities tab (Milestone 3C).
+  static const String teacherOpportunities = '/teacher/opportunities';
 
   /// Teacher assigned matches route.
   static const String teacherMatches = '/teacher/matches';
@@ -28,9 +74,39 @@ abstract final class UserRoutePaths {
   /// Teacher match detail and parent-contact unlock route template.
   static const String teacherMatchUnlock = '/teacher/matches/:matchId';
 
+  /// Teacher payment history tab (Milestone 3D).
+  static const String teacherPayments = '/teacher/payments';
+
+  /// Teacher profile tab.
+  static const String teacherProfile = '/teacher/profile';
+
+  /// Teacher profile edit route.
+  static const String teacherProfileSetup = '/teacher/profile-setup';
+
   /// Builds the unlock route for a concrete [matchId].
   static String teacherMatchUnlockPath(String matchId) =>
       '/teacher/matches/$matchId';
+
+  /// Builds a registration URL pre-selecting `parent` or `teacher`.
+  static String registerWithRole(UserRole role) =>
+      Uri(path: register, queryParameters: {'role': role.name}).toString();
+
+  /// Builds a verification screen URL after signup or OTP dispatch.
+  static String verifyContactPath({
+    String? email,
+    String? phone,
+    UserRole? role,
+  }) {
+    final query = <String, String>{
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      if (role != null) 'role': role.name,
+    };
+    return Uri(
+      path: verifyContact,
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
 
   /// Explicit active-role selection route for dual-role users.
   static const String selectRole = '/select-role';
@@ -38,15 +114,29 @@ abstract final class UserRoutePaths {
   /// Role onboarding route when no `parent` or `teacher` role is held.
   static const String onboarding = '/onboarding';
 
+  /// Profile setup route reachable while awaiting role provisioning.
+  static const String onboardingProfileSetup = '/onboarding/profile-setup';
+
   /// Fail-closed route when an account is suspended or deactivated.
   static const String accountBlocked = '/account-blocked';
 }
 
+const Set<String> _unauthenticatedAllowedPaths = <String>{
+  SharedRoutePaths.signIn,
+  SharedRoutePaths.designSystem,
+  UserRoutePaths.splash,
+  UserRoutePaths.welcome,
+  UserRoutePaths.register,
+  UserRoutePaths.verifyContact,
+  UserRoutePaths.forgotPassword,
+};
+
 /// Computes the deterministic fail-closed redirect for the User App router.
 String? resolveUserAppRedirect(AppUser? user, String location) {
+  final path = Uri.tryParse(location)?.path ?? location;
+
   if (user == null) {
-    if (location == SharedRoutePaths.signIn ||
-        location == SharedRoutePaths.designSystem) {
+    if (_unauthenticatedAllowedPaths.contains(path)) {
       return null;
     }
     return SharedRoutePaths.signIn;
@@ -54,26 +144,28 @@ String? resolveUserAppRedirect(AppUser? user, String location) {
 
   switch (user.resolveUserAppRole()) {
     case UserAppAccountBlocked():
-      return location == UserRoutePaths.accountBlocked
+      return path == UserRoutePaths.accountBlocked
           ? null
           : UserRoutePaths.accountBlocked;
     case UserAppRoleSelectionRequired():
     case UserAppInvalidActiveRole():
-      return location == UserRoutePaths.selectRole
+      return path == UserRoutePaths.selectRole
           ? null
           : UserRoutePaths.selectRole;
     case UserAppOnboardingRequired():
-      return location == UserRoutePaths.onboarding
-          ? null
-          : UserRoutePaths.onboarding;
+      if (path == UserRoutePaths.onboarding ||
+          path == UserRoutePaths.onboardingProfileSetup) {
+        return null;
+      }
+      return UserRoutePaths.onboarding;
     case UserAppSingleRoleAvailable(:final role):
     case UserAppRoleResolved(:final role):
       final targetHome = role == UserRole.teacher
           ? UserRoutePaths.teacherHome
           : UserRoutePaths.parentHome;
-      if (location == targetHome ||
-          location.startsWith('$targetHome/') ||
-          location == SharedRoutePaths.designSystem) {
+      if (path == targetHome ||
+          path.startsWith('$targetHome/') ||
+          path == SharedRoutePaths.designSystem) {
         return null;
       }
       return targetHome;
@@ -110,12 +202,113 @@ final userRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SignInScreen(),
       ),
       GoRoute(
+        path: UserRoutePaths.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.register,
+        builder: (context, state) {
+          final roleParam = state.uri.queryParameters['role'];
+          final initialRole =
+              roleParam == 'teacher' ? UserRole.teacher : UserRole.parent;
+          return RegisterScreen(initialRole: initialRole);
+        },
+      ),
+      GoRoute(
+        path: UserRoutePaths.verifyContact,
+        builder: (context, state) {
+          final roleParam = state.uri.queryParameters['role'];
+          final requestedRole = roleParam == 'teacher'
+              ? UserRole.teacher
+              : roleParam == 'parent'
+                  ? UserRole.parent
+                  : null;
+          return VerificationScreen(
+            email: state.uri.queryParameters['email'],
+            phone: state.uri.queryParameters['phone'],
+            requestedRole: requestedRole,
+          );
+        },
+      ),
+      GoRoute(
+        path: UserRoutePaths.forgotPassword,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
         path: UserRoutePaths.parentHome,
         builder: (context, state) => const ParentHomeScreen(),
       ),
       GoRoute(
+        path: UserRoutePaths.parentFindTeachers,
+        builder: (context, state) => const RoleModulePreviewScreen(
+          title: 'Find Teachers',
+          roleLabel: 'Parent',
+          activeRoutePath: UserRoutePaths.parentFindTeachers,
+          milestoneTag: 'Milestone 3B/3C',
+          icon: Icons.search_outlined,
+          description:
+              'Approved tutor search, filters, and teacher profile previews will be built in the upcoming Parent discovery milestone.',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentRequirements,
+        builder: (context, state) => const RoleModulePreviewScreen(
+          title: 'My Requirements',
+          roleLabel: 'Parent',
+          activeRoutePath: UserRoutePaths.parentRequirements,
+          milestoneTag: 'Milestone 3B',
+          icon: Icons.assignment_outlined,
+          description:
+              'Creating, editing, and managing tuition requirements will be implemented in Milestone 3B.',
+          primaryActionLabel: 'Setup Location & Address First',
+          primaryActionRoute: UserRoutePaths.parentAddressSetup,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentMessages,
+        builder: (context, state) => const RoleModulePreviewScreen(
+          title: 'Messages',
+          roleLabel: 'Parent',
+          activeRoutePath: UserRoutePaths.parentMessages,
+          milestoneTag: 'Milestone 3E',
+          icon: Icons.chat_bubble_outline,
+          description:
+              'Parent conversations, notifications, and support modules will be connected in Milestone 3E.',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentProfile,
+        builder: (context, state) => const ParentProfileScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentProfileSetup,
+        builder: (context, state) => const ProfileSetupScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentAddressSetup,
+        builder: (context, state) => const ParentAddressSetupScreen(),
+      ),
+      GoRoute(
         path: UserRoutePaths.teacherHome,
         builder: (context, state) => const TeacherHomeScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherOpportunities,
+        builder: (context, state) => const RoleModulePreviewScreen(
+          title: 'Opportunities',
+          roleLabel: 'Teacher',
+          activeRoutePath: UserRoutePaths.teacherOpportunities,
+          milestoneTag: 'Milestone 3C',
+          icon: Icons.explore_outlined,
+          description:
+              'Open tuition requirement browsing and teacher onboarding steps will be built in Milestone 3C.',
+          primaryActionLabel: 'Go to Existing Matches',
+          primaryActionRoute: UserRoutePaths.teacherMatches,
+        ),
       ),
       GoRoute(
         path: UserRoutePaths.teacherMatches,
@@ -128,12 +321,38 @@ final userRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: UserRoutePaths.teacherPayments,
+        builder: (context, state) => const RoleModulePreviewScreen(
+          title: 'Payments',
+          roleLabel: 'Teacher',
+          activeRoutePath: UserRoutePaths.teacherPayments,
+          milestoneTag: 'Milestone 3D',
+          icon: Icons.payments_outlined,
+          description:
+              'Detailed Razorpay order and transaction history arrives in Milestone 3D. You can currently pay for match contact unlocks directly from Matches.',
+          primaryActionLabel: 'View Matches & Unlocks',
+          primaryActionRoute: UserRoutePaths.teacherMatches,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherProfile,
+        builder: (context, state) => const TeacherProfileScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherProfileSetup,
+        builder: (context, state) => const ProfileSetupScreen(),
+      ),
+      GoRoute(
         path: UserRoutePaths.selectRole,
         builder: (context, state) => const RoleSelectionScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.onboarding,
         builder: (context, state) => const OnboardingRequiredScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.onboardingProfileSetup,
+        builder: (context, state) => const ProfileSetupScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.accountBlocked,

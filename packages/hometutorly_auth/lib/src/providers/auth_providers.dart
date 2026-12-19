@@ -80,6 +80,53 @@ class CurrentAppUserNotifier extends Notifier<AppUser?> {
     return refresh();
   }
 
+  /// Registers a new account and hydrates [state] if a session is immediately open.
+  Future<SignUpResult> signUpWithEmailPassword({
+    required String email,
+    required String password,
+    required String fullName,
+    UserRole? requestedRole,
+    String? phone,
+  }) async {
+    final repo = ref.read(authRepositoryProvider);
+    final result = await repo.signUpWithEmailPassword(
+      email: email,
+      password: password,
+      fullName: fullName,
+      requestedRole: requestedRole,
+      phone: phone,
+    );
+    if (result.sessionEstablished) {
+      await refresh();
+    }
+    return result;
+  }
+
+  /// Re-sends email confirmation instructions to [email].
+  Future<void> resendEmailVerification({required String email}) =>
+      ref.read(authRepositoryProvider).resendEmailVerification(email: email);
+
+  /// Sends password recovery instructions to [email].
+  Future<void> sendPasswordResetEmail({required String email}) =>
+      ref.read(authRepositoryProvider).sendPasswordResetEmail(email: email);
+
+  /// Updates user-editable profile details and refreshes [state].
+  Future<AppUser> updateProfileSetup({
+    required String fullName,
+    String? phone,
+  }) async {
+    final updated = await ref.read(authRepositoryProvider).updateProfileSetup(
+          fullName: fullName,
+          phone: phone,
+        );
+    state = updated;
+    return updated;
+  }
+
+  /// Saves an initial parent address for an active `parent` account.
+  Future<void> saveInitialParentAddress(ParentAddressInput input) =>
+      ref.read(authRepositoryProvider).saveInitialParentAddress(input);
+
   /// Switches `profiles.active_user_role` and updates [state].
   Future<AppUser> switchActiveRole(UserRole role) async {
     final updated = await ref.read(authRepositoryProvider).switchActiveRole(
