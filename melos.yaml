@@ -37,3 +37,19 @@ scripts:
   clean:
     run: melos exec -- flutter clean
     description: Clean build artifacts in all packages and apps.
+
+  dev:user:
+    run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_user_app.ps1
+    description: Launch apps/user_app using root .env.development.json.
+
+  dev:user:windows:
+    run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_user_app.ps1 -Device windows
+    description: Launch apps/user_app on Windows using root .env.development.json.
+
+  dev:user:chrome:
+    run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_user_app.ps1 -Device chrome
+    description: Launch apps/user_app in Chrome using root .env.development.json.
+
+  dev:admin:
+    run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_admin_app.ps1
+    description: Launch apps/admin_app using root .env.development.json.

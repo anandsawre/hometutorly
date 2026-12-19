@@ -60,8 +60,9 @@ class EnvConfig {
     if (missing.isNotEmpty) {
       throw ConfigurationException(
         'Missing required environment configuration: ${missing.join(', ')}. '
-        'Pass them via --dart-define or '
-        '--dart-define-from-file=.env.development.json.',
+        'Run from apps/user_app (or apps/admin_app) with '
+        '--dart-define-from-file=../../.env.development.json, '
+        'or launch via scripts/run_user_app.ps1.',
       );
     }
 

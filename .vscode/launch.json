@@ -3,18 +3,44 @@
   "configurations": [
     {
       "name": "User App (Dev)",
-      "cwd": "apps/user_app",
-      "request": "launch",
       "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/user_app",
+      "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
       "toolArgs": [
         "--dart-define-from-file=../../.env.development.json"
       ]
     },
     {
-      "name": "Admin App (Dev)",
-      "cwd": "apps/admin_app",
-      "request": "launch",
+      "name": "User App (Dev · Windows)",
       "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/user_app",
+      "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
+      "toolArgs": [
+        "-d",
+        "windows",
+        "--dart-define-from-file=../../.env.development.json"
+      ]
+    },
+    {
+      "name": "User App (Dev · Chrome)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/user_app",
+      "program": "${workspaceFolder}/apps/user_app/lib/main.dart",
+      "toolArgs": [
+        "-d",
+        "chrome",
+        "--dart-define-from-file=../../.env.development.json"
+      ]
+    },
+    {
+      "name": "Admin App (Dev)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/admin_app",
+      "program": "${workspaceFolder}/apps/admin_app/lib/main.dart",
       "toolArgs": [
         "--dart-define-from-file=../../.env.development.json"
       ]

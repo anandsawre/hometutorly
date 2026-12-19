@@ -21,6 +21,7 @@ migrate_working_dir/
 !.vscode/settings.json
 !.vscode/extensions.json
 !.vscode/launch.json
+!.vscode/tasks.json
 
 # Flutter / Dart / Pub
 .dart_tool/
@@ -35,7 +36,9 @@ pubspec_overrides.yaml
 # Environment & Secrets
 .env
 .env.*
+.env*.json
 !.env.example
+!.env.*.json.example
 *.env
 !*.env.example
 *.jks

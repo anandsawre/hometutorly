@@ -8,6 +8,7 @@ import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 import 'package:user_app/app/app.dart';
 import 'package:user_app/app/router/user_router.dart';
+import 'package:user_app/bootstrap.dart';
 import 'package:user_app/core/config_provider.dart';
 
 class _TestAppUserNotifier extends CurrentAppUserNotifier {
@@ -238,5 +239,71 @@ void main() {
       expect(find.text('Account Suspended'), findsOneWidget);
       expect(find.text('Parent Dashboard'), findsNothing);
     });
+
+    testWidgets(
+      'bootstrap renders clear Configuration Error when env defines are missing',
+      (tester) async {
+        await bootstrap(
+          configLoader: () => EnvConfig.validated(
+            environment: AppEnvironment.development,
+            supabaseUrl: '',
+            supabaseAnonKey: '',
+          ),
+          initializeSupabase: false,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Application Configuration Error'), findsOneWidget);
+        expect(
+          find.textContaining('SUPABASE_URL, SUPABASE_ANON_KEY'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            '--dart-define-from-file=../../.env.development.json',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'bootstrap launches UserApp cleanly when valid Development config is provided',
+      (tester) async {
+        final previousFlutterError = FlutterError.onError;
+        final previousPlatformError = tester.binding.platformDispatcher.onError;
+        addTearDown(() {
+          FlutterError.onError = previousFlutterError;
+          tester.binding.platformDispatcher.onError = previousPlatformError;
+        });
+
+        await bootstrap(
+          overrideConfig: buildTestConfig(),
+          initializeSupabase: false,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Sign In with Email'), findsOneWidget);
+        expect(find.text('Application Configuration Error'), findsNothing);
+      },
+    );
+
+    test(
+      'EnvConfig.fromDartDefine enforces config when absent and loads Development when supplied',
+      () {
+        const url = String.fromEnvironment('SUPABASE_URL');
+        if (url.isEmpty) {
+          expect(
+            EnvConfig.fromDartDefine,
+            throwsA(isA<ConfigurationException>()),
+          );
+          return;
+        }
+        final config = EnvConfig.fromDartDefine();
+        expect(config.environment, AppEnvironment.development);
+        expect(config.supabaseUrl.trim(), isNotEmpty);
+        expect(config.supabaseAnonKey.trim(), isNotEmpty);
+      },
+    );
   });
 }

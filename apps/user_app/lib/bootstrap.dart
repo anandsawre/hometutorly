@@ -13,6 +13,7 @@ import 'core/error_handler.dart';
 /// Initializes dependencies and launches the Home Tutorly User App.
 Future<void> bootstrap({
   EnvConfig? overrideConfig,
+  EnvConfig Function()? configLoader,
   bool initializeSupabase = true,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +22,7 @@ Future<void> bootstrap({
 
   EnvConfig config;
   try {
-    config = overrideConfig ?? EnvConfig.fromDartDefine();
+    config = overrideConfig ?? (configLoader ?? EnvConfig.fromDartDefine)();
   } on ConfigurationException catch (error, stackTrace) {
     logger.error('Configuration error during bootstrap', error, stackTrace);
     runApp(_ConfigurationErrorApp(message: error.message));

@@ -48,20 +48,41 @@ dart run melos run format
 
 ## Environment Setup
 
-1. Copy `.env.development.json.example` to `.env.development.json` (or `.env.production.json.example` to `.env.production.json`).
-2. Fill in your `SUPABASE_URL` and `SUPABASE_ANON_KEY` (never use `service_role` keys in Flutter apps).
-3. Real `.env*` files are gitignored.
+1. Copy `.env.development.json.example` to `.env.development.json` at the repository root (keep `.env.production.json` strictly isolated for Production builds).
+2. Populate `SUPABASE_URL` and `SUPABASE_ANON_KEY` (publishable key only — never use `service_role` keys in Flutter apps).
+3. All real `.env*` and `.env*.json` files remain ignored in `.gitignore`. Never commit secrets.
 
-## Running User App
+## Running User App (Development)
+
+Recommended convenience commands (from repository root; automatically sets working directory to `apps/user_app`, validates keys without printing them, and passes `--dart-define-from-file=../../.env.development.json`):
+
+```powershell
+# Default connected device / prompt
+powershell -ExecutionPolicy Bypass -File scripts/run_user_app.ps1
+
+# Windows Desktop or Chrome directly
+powershell -ExecutionPolicy Bypass -File scripts/run_user_app.ps1 -Device windows
+powershell -ExecutionPolicy Bypass -File scripts/run_user_app.ps1 -Device chrome
+
+# Via Melos
+dart pub global run melos run dev:user
+```
+
+Or select **User App (Dev)** / **User App (Dev · Windows)** / **User App (Dev · Chrome)** in VS Code Run & Debug (`F5`), or manually from `apps/user_app`:
 
 ```powershell
 cd apps/user_app
 flutter run --dart-define-from-file=../../.env.development.json
 ```
 
-## Running Admin App
+> **Note:** Running bare `flutter run` without `--dart-define-from-file=../../.env.development.json` intentionally fails closed with `Application Configuration Error` because Flutter reads environment defines at compile time.
+
+## Running Admin App (Development)
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_admin_app.ps1
+
+# Or manually:
 cd apps/admin_app
 flutter run --dart-define-from-file=../../.env.development.json
 ```
