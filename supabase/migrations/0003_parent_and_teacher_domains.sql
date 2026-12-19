@@ -126,7 +126,7 @@ CREATE UNIQUE INDEX uq_teacher_subject
     teacher_id,
     pg_catalog.lower(subject_name),
     pg_catalog.lower(grade_level),
-    pg_catalog.coalesce(pg_catalog.lower(board), '')
+    COALESCE(pg_catalog.lower(board), '')
   );
 CREATE INDEX idx_teacher_subjects_lookup ON public.teacher_subjects (subject_name, grade_level);
 
@@ -176,7 +176,7 @@ BEGIN
   END IF;
 
   -- Never use current_user inside SECURITY DEFINER (it is always 'postgres').
-  v_exec_role := pg_catalog.coalesce(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
+  v_exec_role := COALESCE(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
   v_is_verifier :=
     (v_exec_role IN ('none', 'postgres', 'supabase_admin') AND auth.uid() IS NULL)
     OR v_exec_role = 'service_role'

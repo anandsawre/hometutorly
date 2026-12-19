@@ -126,7 +126,7 @@ DECLARE
   v_exec_role text;
   v_is_service boolean;
 BEGIN
-  v_exec_role := pg_catalog.coalesce(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
+  v_exec_role := COALESCE(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
   v_is_service :=
     (v_exec_role IN ('none', 'postgres', 'supabase_admin') AND auth.uid() IS NULL)
     OR v_exec_role = 'service_role'
@@ -162,7 +162,7 @@ DECLARE
   v_exec_role text;
   v_is_service boolean;
 BEGIN
-  v_exec_role := pg_catalog.coalesce(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
+  v_exec_role := COALESCE(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
   v_is_service :=
     (v_exec_role IN ('none', 'postgres', 'supabase_admin') AND auth.uid() IS NULL)
     OR v_exec_role = 'service_role'
@@ -467,6 +467,7 @@ CREATE POLICY reviews_insert_policy ON public.reviews
     reviewer_id = auth.uid()
     AND public.current_user_is_active()
     AND reviewer_id <> reviewee_id
+    AND is_published = false
     AND EXISTS (
       SELECT 1
       FROM public.matches m

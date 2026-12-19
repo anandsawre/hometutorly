@@ -186,6 +186,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
+  v_exec_role text;
   v_match public.matches;
   v_is_service_or_matching_admin boolean;
 BEGIN
@@ -193,7 +194,9 @@ BEGIN
     RAISE EXCEPTION 'p_match_id and p_to_status are required' USING ERRCODE = '22023';
   END IF;
 
-  IF pg_catalog.current_setting('role', true) <> 'service_role' THEN
+  v_exec_role := COALESCE(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
+
+  IF v_exec_role <> 'service_role' AND auth.role() IS DISTINCT FROM 'service_role' THEN
     IF auth.uid() IS NULL OR NOT public.current_user_is_active() THEN
       RAISE EXCEPTION 'Active authenticated user required' USING ERRCODE = '42501';
     END IF;
@@ -201,6 +204,18 @@ BEGIN
 
   IF p_to_status = 'contact_unlocked'::public.match_status THEN
     RAISE EXCEPTION 'contact_unlocked may only be entered via verified payment capture'
+      USING ERRCODE = '42501';
+  END IF;
+
+  v_is_service_or_matching_admin :=
+    v_exec_role = 'service_role'
+    OR auth.role() = 'service_role'
+    OR public.has_admin_permission('matching.manage');
+
+  IF NOT v_is_service_or_matching_admin THEN
+    -- C-02 PENDING APPROVAL: Parent & Teacher match transitions fail closed until approved.
+    -- Authorize BEFORE locking/querying public.matches to avoid existence oracles & lock contention.
+    RAISE EXCEPTION 'Participant match transitions are disabled pending business workflow approval (C-02)'
       USING ERRCODE = '42501';
   END IF;
 
@@ -217,16 +232,6 @@ BEGIN
   IF v_match.status = p_to_status THEN
     RAISE EXCEPTION 'Match % is already in status %', p_match_id, p_to_status
       USING ERRCODE = '22023';
-  END IF;
-
-  v_is_service_or_matching_admin :=
-    pg_catalog.current_setting('role', true) = 'service_role'
-    OR public.has_admin_permission('matching.manage');
-
-  IF NOT v_is_service_or_matching_admin THEN
-    -- C-02 PENDING APPROVAL: Parent & Teacher match transitions fail closed until approved.
-    RAISE EXCEPTION 'Participant match transitions are disabled pending business workflow approval (C-02)'
-      USING ERRCODE = '42501';
   END IF;
 
   PERFORM pg_catalog.set_config('hometutorly.transition_reason', COALESCE(p_reason, ''), true);

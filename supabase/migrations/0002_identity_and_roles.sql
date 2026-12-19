@@ -207,7 +207,7 @@ BEGIN
     NEW.id,
     NULLIF(pg_catalog.btrim(NEW.email), ''),
     NULLIF(pg_catalog.btrim(NEW.phone), ''),
-    pg_catalog.coalesce(NULLIF(pg_catalog.btrim(NEW.raw_user_meta_data->>'full_name'), ''), ''),
+    COALESCE(NULLIF(pg_catalog.btrim(NEW.raw_user_meta_data->>'full_name'), ''), ''),
     'active'::public.account_status
   )
   ON CONFLICT (id) DO NOTHING;
@@ -241,7 +241,7 @@ BEGIN
 
   -- Never use current_user inside SECURITY DEFINER (it is always 'postgres');
   -- inspect active session/PostgREST role GUC instead.
-  v_exec_role := pg_catalog.coalesce(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
+  v_exec_role := COALESCE(NULLIF(pg_catalog.current_setting('role', true), ''), 'none');
   v_is_superuser_context := (v_exec_role IN ('none', 'postgres', 'supabase_admin') AND auth.uid() IS NULL);
   v_is_service_role := (v_exec_role = 'service_role' OR auth.role() = 'service_role');
 

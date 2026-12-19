@@ -53,7 +53,7 @@ CREATE POLICY profile_avatars_insert_policy ON storage.objects
     bucket_id = 'profile-avatars'
     AND public.current_user_is_active()
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
   );
 
 CREATE POLICY profile_avatars_select_policy ON storage.objects
@@ -75,7 +75,7 @@ CREATE POLICY profile_avatars_update_policy ON storage.objects
     bucket_id = 'profile-avatars'
     AND public.current_user_is_active()
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
   );
 
 CREATE POLICY profile_avatars_delete_policy ON storage.objects
@@ -96,7 +96,7 @@ CREATE POLICY teacher_documents_storage_insert_policy ON storage.objects
     AND public.current_user_is_active()
     AND public.has_role('teacher'::public.app_role)
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
   );
 
 CREATE POLICY teacher_documents_storage_select_policy ON storage.objects
@@ -130,7 +130,7 @@ CREATE POLICY teacher_documents_storage_update_policy ON storage.objects
     AND public.current_user_is_active()
     AND public.has_role('teacher'::public.app_role)
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
     AND NOT EXISTS (
       SELECT 1
       FROM public.teacher_documents td
@@ -166,14 +166,7 @@ CREATE POLICY qualification_certs_insert_policy ON storage.objects
     AND public.current_user_is_active()
     AND public.has_role('teacher'::public.app_role)
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.teacher_documents td
-      WHERE td.storage_bucket = storage.objects.bucket_id
-        AND td.storage_path = storage.objects.name
-        AND td.status = 'approved'::public.verification_status
-    )
+    AND pg_catalog.strpos(name, '..') = 0
   );
 
 CREATE POLICY qualification_certs_select_policy ON storage.objects
@@ -207,7 +200,7 @@ CREATE POLICY qualification_certs_update_policy ON storage.objects
     AND public.current_user_is_active()
     AND public.has_role('teacher'::public.app_role)
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
     AND NOT EXISTS (
       SELECT 1
       FROM public.teacher_documents td
@@ -242,7 +235,7 @@ CREATE POLICY support_attachments_insert_policy ON storage.objects
     bucket_id = 'support-attachments'
     AND public.current_user_is_active()
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
     AND EXISTS (
       SELECT 1
       FROM public.support_tickets st
@@ -286,7 +279,7 @@ CREATE POLICY support_attachments_update_policy ON storage.objects
     bucket_id = 'support-attachments'
     AND public.current_user_is_active()
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND pg_catalog.position('..' in name) = 0
+    AND pg_catalog.strpos(name, '..') = 0
     AND NOT EXISTS (
       SELECT 1
       FROM public.support_tickets st
