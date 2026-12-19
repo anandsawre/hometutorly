@@ -31,3 +31,19 @@ enable_signup = true
 [storage]
 enabled = true
 file_size_limit = "10MiB"
+
+[functions.health-check]
+verify_jwt = false
+
+[functions.create-payment-order]
+verify_jwt = true
+
+[functions.razorpay-webhook]
+# Authenticated strictly via raw-byte X-Razorpay-Signature HMAC-SHA256 before DB writes.
+verify_jwt = false
+
+[functions.verify-payment]
+verify_jwt = true
+
+[functions.process-refund]
+verify_jwt = true
