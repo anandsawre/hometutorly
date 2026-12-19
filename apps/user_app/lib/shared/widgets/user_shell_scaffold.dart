@@ -85,6 +85,7 @@ class UserShellScaffold extends ConsumerWidget {
     required this.body,
     super.key,
     this.activeRoutePath,
+    this.onRefresh,
   });
 
   /// Screen title shown in the app bar.
@@ -99,6 +100,9 @@ class UserShellScaffold extends ConsumerWidget {
   /// Route path used to highlight the matching top-level tab; falls back to the
   /// role's home route when viewing nested child routes.
   final String? activeRoutePath;
+
+  /// Optional pull-to-refresh callback passed down to [AppAdaptiveNavShell].
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -124,6 +128,7 @@ class UserShellScaffold extends ConsumerWidget {
       roleLabel: roleLabel,
       destinations: destinations,
       selectedIndex: selectedIndex,
+      onRefresh: onRefresh,
       onSelectDestination: (index) {
         final destination = destinations[index];
         ref.read(currentAppUserProvider.notifier).clearPendingOnboarding();

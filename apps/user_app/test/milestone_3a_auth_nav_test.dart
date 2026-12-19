@@ -560,7 +560,8 @@ void main() {
 
       await tester.tap(find.text('Payments'));
       await tester.pumpAndSettle();
-      expect(find.text('Payments Coming in Milestone 3D'), findsOneWidget);
+      expect(find.text('Teacher Payments'), findsOneWidget);
+      expect(find.text('Payment History'), findsOneWidget);
 
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();

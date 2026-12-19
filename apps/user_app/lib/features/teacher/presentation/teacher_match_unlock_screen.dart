@@ -136,12 +136,51 @@ class _TeacherMatchUnlockScreenState
           const SizedBox(height: AppSpacing.lg),
         ],
         if (state.phase == TeacherUnlockPhase.unlocked &&
-            state.unlockedContact != null)
-          _UnlockedContactCard(contact: state.unlockedContact!)
-        else if (state.phase == TeacherUnlockPhase.manualReviewRequired)
+            state.unlockedContact != null) ...[
+          _UnlockedContactCard(contact: state.unlockedContact!),
+          if (state.activeOrder != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                AppOutlinedButton(
+                  label: 'View Verified Receipt',
+                  icon: Icons.receipt_long_outlined,
+                  onPressed: () => context.push(
+                    UserRoutePaths.teacherPaymentReceiptPath(
+                      state.activeOrder!.orderId,
+                    ),
+                  ),
+                ),
+                AppOutlinedButton(
+                  label: 'Payment Details',
+                  icon: Icons.payments_outlined,
+                  onPressed: () => context.push(
+                    UserRoutePaths.teacherPaymentDetailPath(
+                      state.activeOrder!.orderId,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ] else if (state.phase == TeacherUnlockPhase.manualReviewRequired)
           _ManualReviewCard(state: state, controller: controller)
-        else
+        else ...[
           _PaymentActionCard(state: state, controller: controller),
+          if (state.activeOrder != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            AppOutlinedButton(
+              label: 'View Detailed Processing Status',
+              icon: Icons.timeline_outlined,
+              isExpanded: true,
+              onPressed: () => context.push(
+                UserRoutePaths.teacherMatchProcessingPath(widget.matchId),
+              ),
+            ),
+          ],
+        ],
       ],
     );
   }

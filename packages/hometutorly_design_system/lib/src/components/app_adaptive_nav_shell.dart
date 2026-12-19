@@ -47,6 +47,7 @@ class AppAdaptiveNavShell extends StatelessWidget {
     super.key,
     this.actions = const <Widget>[],
     this.maxContentWidth = AppDimensions.maxContentWidth,
+    this.onRefresh,
   });
 
   /// Screen title shown in the app bar.
@@ -73,6 +74,9 @@ class AppAdaptiveNavShell extends StatelessWidget {
   /// Maximum width of the centered content area.
   final double maxContentWidth;
 
+  /// Optional pull-to-refresh handler wrapping the scrollable viewport.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -83,14 +87,22 @@ class AppAdaptiveNavShell extends StatelessWidget {
         ? 0
         : selectedIndex.clamp(0, destinations.length - 1);
 
+    final scrollView = SingleChildScrollView(
+      physics: onRefresh != null ? const AlwaysScrollableScrollPhysics() : null,
+      child: ResponsiveContainer(
+        maxWidth: maxContentWidth,
+        child: body,
+      ),
+    );
+
     final mainBody = SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        child: ResponsiveContainer(
-          maxWidth: maxContentWidth,
-          child: body,
-        ),
-      ),
+      child: onRefresh != null
+          ? RefreshIndicator(
+              onRefresh: onRefresh!,
+              child: scrollView,
+            )
+          : scrollView,
     );
 
     return Scaffold(

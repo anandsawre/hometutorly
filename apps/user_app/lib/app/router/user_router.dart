@@ -38,6 +38,11 @@ import '../../features/teacher/presentation/teacher_matches_screen.dart';
 import '../../features/teacher/presentation/teacher_onboarding_wizard_screen.dart';
 import '../../features/teacher/presentation/teacher_opportunities_screen.dart';
 import '../../features/teacher/presentation/teacher_opportunity_detail_screen.dart';
+import '../../features/teacher/presentation/teacher_payment_detail_screen.dart';
+import '../../features/teacher/presentation/teacher_payment_history_screen.dart';
+import '../../features/teacher/presentation/teacher_payment_processing_screen.dart';
+import '../../features/teacher/presentation/teacher_payment_receipt_screen.dart';
+import '../../features/teacher/presentation/teacher_payments_dashboard_screen.dart';
 import '../../features/teacher/presentation/teacher_profile_screen.dart';
 import '../../features/teacher/presentation/teacher_qualifications_screen.dart';
 import '../../features/teacher/presentation/teacher_subjects_screen.dart';
@@ -148,8 +153,22 @@ abstract final class UserRoutePaths {
   /// Teacher match detail and parent-contact unlock route template.
   static const String teacherMatchUnlock = '/teacher/matches/:matchId';
 
-  /// Teacher payment history tab (Milestone 3D).
+  /// Teacher dedicated Razorpay payment processing route template.
+  static const String teacherMatchProcessing =
+      '/teacher/matches/:matchId/processing';
+
+  /// Teacher payment dashboard tab (Milestone 3D).
   static const String teacherPayments = '/teacher/payments';
+
+  /// Teacher searchable & paginated payment history route (Milestone 3D).
+  static const String teacherPaymentHistory = '/teacher/payments/history';
+
+  /// Teacher individual payment & refund detail route template.
+  static const String teacherPaymentDetail = '/teacher/payments/:paymentId';
+
+  /// Teacher verified payment receipt & export route template.
+  static const String teacherPaymentReceipt =
+      '/teacher/payments/:paymentId/receipt';
 
   /// Teacher profile tab.
   static const String teacherProfile = '/teacher/profile';
@@ -178,6 +197,18 @@ abstract final class UserRoutePaths {
   /// Builds the unlock route for a concrete [matchId].
   static String teacherMatchUnlockPath(String matchId) =>
       '/teacher/matches/$matchId';
+
+  /// Builds the payment processing screen route for a concrete [matchId].
+  static String teacherMatchProcessingPath(String matchId) =>
+      '/teacher/matches/$matchId/processing';
+
+  /// Builds the payment detail route for a concrete [paymentId].
+  static String teacherPaymentDetailPath(String paymentId) =>
+      '/teacher/payments/$paymentId';
+
+  /// Builds the payment receipt route for a concrete [paymentId].
+  static String teacherPaymentReceiptPath(String paymentId) =>
+      '/teacher/payments/$paymentId/receipt';
 
   /// Builds a registration URL pre-selecting `parent` or `teacher`.
   static String registerWithRole(UserRole role) =>
@@ -453,17 +484,29 @@ final userRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: UserRoutePaths.teacherMatchProcessing,
+        builder: (context, state) => TeacherPaymentProcessingScreen(
+          matchId: state.pathParameters['matchId'] ?? '',
+        ),
+      ),
+      GoRoute(
         path: UserRoutePaths.teacherPayments,
-        builder: (context, state) => const RoleModulePreviewScreen(
-          title: 'Payments',
-          roleLabel: 'Teacher',
-          activeRoutePath: UserRoutePaths.teacherPayments,
-          milestoneTag: 'Milestone 3D',
-          icon: Icons.payments_outlined,
-          description:
-              'Detailed Razorpay order and transaction history arrives in Milestone 3D. You can currently pay for match contact unlocks directly from Matches.',
-          primaryActionLabel: 'View Matches & Unlocks',
-          primaryActionRoute: UserRoutePaths.teacherMatches,
+        builder: (context, state) => const TeacherPaymentsDashboardScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherPaymentHistory,
+        builder: (context, state) => const TeacherPaymentHistoryScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherPaymentDetail,
+        builder: (context, state) => TeacherPaymentDetailScreen(
+          paymentId: state.pathParameters['paymentId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherPaymentReceipt,
+        builder: (context, state) => TeacherPaymentReceiptScreen(
+          paymentId: state.pathParameters['paymentId'] ?? '',
         ),
       ),
       GoRoute(
