@@ -266,6 +266,63 @@ class _TeacherCredentialsHub extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        AppCard(
+          title: 'Communication, Support & Account',
+          subtitle: 'Messages, notifications, reviews, settings, and legal',
+          child: Column(
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.chat_bubble_outline),
+                title: const Text('Messages & Chat'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(UserRoutePaths.teacherMessages),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.notifications_outlined),
+                title: const Text('Notifications'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(UserRoutePaths.teacherNotifications),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.star_outline),
+                title: const Text('Reviews & Ratings'),
+                subtitle: const Text('Published feedback & moderation status'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(UserRoutePaths.teacherReviews),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.support_agent_outlined),
+                title: const Text('Help & Support'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(UserRoutePaths.teacherSupport),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('App Settings'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(UserRoutePaths.teacherSettings),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy Policy & Terms'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(UserRoutePaths.teacherPrivacy),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

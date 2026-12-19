@@ -15,6 +15,12 @@ import '../../features/authentication/presentation/sign_in_screen.dart';
 import '../../features/authentication/presentation/splash_screen.dart';
 import '../../features/authentication/presentation/verification_screen.dart';
 import '../../features/authentication/presentation/welcome_screen.dart';
+import '../../features/communication/presentation/conversation_chat_screen.dart';
+import '../../features/communication/presentation/conversations_list_screen.dart';
+import '../../features/communication/presentation/notifications_feed_screen.dart';
+import '../../features/communication/presentation/reviews_screen.dart';
+import '../../features/communication/presentation/support_ticket_detail_screen.dart';
+import '../../features/communication/presentation/support_tickets_screen.dart';
 import '../../features/parent/presentation/parent_address_setup_screen.dart';
 import '../../features/parent/presentation/parent_addresses_screen.dart';
 import '../../features/parent/presentation/parent_edit_profile_screen.dart';
@@ -28,6 +34,8 @@ import '../../features/parent/presentation/parent_requirement_detail_screen.dart
 import '../../features/parent/presentation/parent_requirement_wizard_screen.dart';
 import '../../features/parent/presentation/parent_requirements_screen.dart';
 import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
+import '../../features/settings/presentation/app_settings_screen.dart';
+import '../../features/settings/presentation/legal_document_screen.dart';
 import '../../features/teacher/presentation/teacher_availability_screen.dart';
 import '../../features/teacher/presentation/teacher_documents_screen.dart';
 import '../../features/teacher/presentation/teacher_edit_profile_screen.dart';
@@ -46,7 +54,6 @@ import '../../features/teacher/presentation/teacher_payments_dashboard_screen.da
 import '../../features/teacher/presentation/teacher_profile_screen.dart';
 import '../../features/teacher/presentation/teacher_qualifications_screen.dart';
 import '../../features/teacher/presentation/teacher_subjects_screen.dart';
-import '../../shared/widgets/role_module_preview_screen.dart';
 
 /// Route paths specific to the User App.
 abstract final class UserRoutePaths {
@@ -114,6 +121,35 @@ abstract final class UserRoutePaths {
 
   /// Parent messages tab (Milestone 3E).
   static const String parentMessages = '/parent/messages';
+
+  /// Parent chat thread detail route template.
+  static const String parentMessageDetail = '/parent/messages/:conversationId';
+
+  /// Builds the Parent chat detail route for [conversationId].
+  static String parentMessageDetailPath(String conversationId) =>
+      '/parent/messages/$conversationId';
+
+  /// Parent support tickets list route.
+  static const String parentSupport = '/parent/support';
+
+  /// Parent support ticket detail route template.
+  static const String parentSupportDetail = '/parent/support/:ticketId';
+
+  /// Builds the Parent support ticket detail route for [ticketId].
+  static String parentSupportDetailPath(String ticketId) =>
+      '/parent/support/$ticketId';
+
+  /// Parent reviews & moderation visibility route.
+  static const String parentReviews = '/parent/reviews';
+
+  /// Parent application settings route.
+  static const String parentSettings = '/parent/settings';
+
+  /// Parent privacy policy route.
+  static const String parentPrivacy = '/parent/privacy';
+
+  /// Parent terms of service route.
+  static const String parentTerms = '/parent/terms';
 
   /// Parent profile tab.
   static const String parentProfile = '/parent/profile';
@@ -190,6 +226,42 @@ abstract final class UserRoutePaths {
 
   /// Teacher verification status & document upload route.
   static const String teacherDocuments = '/teacher/documents';
+
+  /// Teacher conversations list route (Milestone 3E).
+  static const String teacherMessages = '/teacher/messages';
+
+  /// Teacher chat thread detail route template.
+  static const String teacherMessageDetail =
+      '/teacher/messages/:conversationId';
+
+  /// Builds the Teacher chat detail route for [conversationId].
+  static String teacherMessageDetailPath(String conversationId) =>
+      '/teacher/messages/$conversationId';
+
+  /// Teacher notifications feed route.
+  static const String teacherNotifications = '/teacher/notifications';
+
+  /// Teacher support tickets list route.
+  static const String teacherSupport = '/teacher/support';
+
+  /// Teacher support ticket detail route template.
+  static const String teacherSupportDetail = '/teacher/support/:ticketId';
+
+  /// Builds the Teacher support ticket detail route for [ticketId].
+  static String teacherSupportDetailPath(String ticketId) =>
+      '/teacher/support/$ticketId';
+
+  /// Teacher reviews & moderation status route.
+  static const String teacherReviews = '/teacher/reviews';
+
+  /// Teacher application settings route.
+  static const String teacherSettings = '/teacher/settings';
+
+  /// Teacher privacy policy route.
+  static const String teacherPrivacy = '/teacher/privacy';
+
+  /// Teacher terms of service route.
+  static const String teacherTerms = '/teacher/terms';
 
   /// Teacher initial profile setup route.
   static const String teacherProfileSetup = '/teacher/profile-setup';
@@ -425,14 +497,55 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: UserRoutePaths.parentMessages,
-        builder: (context, state) => const RoleModulePreviewScreen(
-          title: 'Messages',
-          roleLabel: 'Parent',
+        builder: (context, state) => const ConversationsListScreen(
+          role: UserRole.parent,
           activeRoutePath: UserRoutePaths.parentMessages,
-          milestoneTag: 'Milestone 3E',
-          icon: Icons.chat_bubble_outline,
-          description:
-              'Parent conversations, notifications, and support modules will be connected in Milestone 3E.',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentMessageDetail,
+        builder: (context, state) => ConversationChatScreen(
+          conversationId: state.pathParameters['conversationId'] ?? '',
+          role: UserRole.parent,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentSupport,
+        builder: (context, state) => const SupportTicketsScreen(
+          role: UserRole.parent,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentSupportDetail,
+        builder: (context, state) => SupportTicketDetailScreen(
+          ticketId: state.pathParameters['ticketId'] ?? '',
+          role: UserRole.parent,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentReviews,
+        builder: (context, state) => const ReviewsScreen(
+          role: UserRole.parent,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentSettings,
+        builder: (context, state) => const AppSettingsScreen(
+          role: UserRole.parent,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentPrivacy,
+        builder: (context, state) => const LegalDocumentScreen(
+          type: LegalDocumentType.privacyPolicy,
+          role: UserRole.parent,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentTerms,
+        builder: (context, state) => const LegalDocumentScreen(
+          type: LegalDocumentType.termsOfService,
+          role: UserRole.parent,
         ),
       ),
       GoRoute(
@@ -536,6 +649,63 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.teacherDocuments,
         builder: (context, state) => const TeacherDocumentsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherMessages,
+        builder: (context, state) => const ConversationsListScreen(
+          role: UserRole.teacher,
+          activeRoutePath: UserRoutePaths.teacherHome,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherMessageDetail,
+        builder: (context, state) => ConversationChatScreen(
+          conversationId: state.pathParameters['conversationId'] ?? '',
+          role: UserRole.teacher,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherNotifications,
+        builder: (context, state) => const TeacherNotificationsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherSupport,
+        builder: (context, state) => const SupportTicketsScreen(
+          role: UserRole.teacher,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherSupportDetail,
+        builder: (context, state) => SupportTicketDetailScreen(
+          ticketId: state.pathParameters['ticketId'] ?? '',
+          role: UserRole.teacher,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherReviews,
+        builder: (context, state) => const ReviewsScreen(
+          role: UserRole.teacher,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherSettings,
+        builder: (context, state) => const AppSettingsScreen(
+          role: UserRole.teacher,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherPrivacy,
+        builder: (context, state) => const LegalDocumentScreen(
+          type: LegalDocumentType.privacyPolicy,
+          role: UserRole.teacher,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.teacherTerms,
+        builder: (context, state) => const LegalDocumentScreen(
+          type: LegalDocumentType.termsOfService,
+          role: UserRole.teacher,
+        ),
       ),
       GoRoute(
         path: UserRoutePaths.teacherProfileSetup,

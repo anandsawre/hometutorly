@@ -5,25 +5,59 @@ import 'package:hometutorly_routing/hometutorly_routing.dart';
 
 import '../../../app/router/user_router.dart';
 import '../../../shared/widgets/user_shell_scaffold.dart';
+import '../../communication/domain/communication_models.dart';
+import '../../communication/presentation/notifications_feed_screen.dart';
 import '../application/parent_providers.dart';
 import '../domain/parent_models.dart';
 
 /// Parent notification feed backed by `public.notifications`, respecting
-/// `trg_notifications_guard` (`read_at`-only client updates).
-class ParentNotificationsScreen extends ConsumerWidget {
+/// `trg_notifications_guard` (`read_at`-only client updates) and preserving
+/// Milestone 3B [parentNotificationsProvider] integration.
+class ParentNotificationsScreen extends ConsumerStatefulWidget {
   /// Creates a [ParentNotificationsScreen].
   const ParentNotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ParentNotificationsScreen> createState() =>
+      _ParentNotificationsScreenState();
+}
+
+class _ParentNotificationsScreenState
+    extends ConsumerState<ParentNotificationsScreen> {
+  NotificationFeedFilter _filter = NotificationFeedFilter.all;
+  bool _isBusy = false;
+
+  Future<void> _markAllRead(
+    List<PlatformNotificationItem> items,
+    ParentActionsController actions,
+  ) async {
+    final unread = items.where((item) => item.isUnread).toList();
+    if (unread.isEmpty) return;
+    setState(() => _isBusy = true);
+    try {
+      for (final item in unread) {
+        await actions.markNotificationRead(item.id);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final notificationsAsync = ref.watch(parentNotificationsProvider);
     final actions = ref.read(parentActionsControllerProvider);
-    final themeExt = context.appTheme;
 
     return UserShellScaffold(
       title: 'Notifications',
       roleLabel: 'Parent',
       activeRoutePath: UserRoutePaths.parentHome,
+      onRefresh: () async {
+        ref.invalidate(parentNotificationsProvider);
+        await ref.read(parentNotificationsProvider.future);
+      },
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -57,65 +91,32 @@ class ParentNotificationsScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(parentNotificationsProvider),
             ),
             data: (items) {
-              if (items.isEmpty) {
-                return const AppCard(
-                  child: AppEmptyState(
-                    icon: Icons.notifications_none_outlined,
-                    title: 'All Caught Up',
-                    message:
-                        'You do not have any platform or match notifications right now.',
-                  ),
-                );
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final item in items) ...[
-                    AppCard(
-                      title: item.title,
-                      subtitle: item.type,
-                      trailing: item.isUnread
-                          ? const AppBadge(label: 'Unread')
-                          : const AppBadge(
-                              label: 'Read',
-                              variant: AppBadgeVariant.success,
-                            ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            item.body,
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: themeExt.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Wrap(
-                            spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.xs,
-                            children: [
-                              if (item.isUnread)
-                                AppOutlinedButton(
-                                  label: 'Mark Read',
-                                  icon: Icons.done_outlined,
-                                  onPressed: () =>
-                                      actions.markNotificationRead(item.id),
-                                ),
-                              TextButton.icon(
-                                icon: const Icon(Icons.delete_outline),
-                                label: const Text('Dismiss'),
-                                onPressed: () =>
-                                    actions.deleteNotification(item.id),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+              final mapped = items
+                  .map(
+                    (n) => PlatformNotificationItem(
+                      id: n.id,
+                      type: n.type,
+                      title: n.title,
+                      body: n.body,
+                      readAt: n.readAt,
+                      createdAt: n.createdAt,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                ],
+                  )
+                  .toList(growable: false);
+
+              return NotificationsFeedContent(
+                items: mapped,
+                filter: _filter,
+                allowMarkUnread: false,
+                isBusy: _isBusy,
+                onFilterChanged: (next) => setState(() => _filter = next),
+                onToggleRead: (item) {
+                  if (item.isUnread) {
+                    actions.markNotificationRead(item.id);
+                  }
+                },
+                onMarkAllRead: () => _markAllRead(mapped, actions),
+                onDelete: (item) => actions.deleteNotification(item.id),
               );
             },
           ),

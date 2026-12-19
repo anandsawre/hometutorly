@@ -64,6 +64,11 @@ class TeacherHomeScreen extends ConsumerWidget {
                   icon: Icons.handshake_outlined,
                   onPressed: () => context.go(UserRoutePaths.teacherMatches),
                 ),
+                AppOutlinedButton(
+                  label: 'Messages',
+                  icon: Icons.chat_bubble_outline,
+                  onPressed: () => context.push(UserRoutePaths.teacherMessages),
+                ),
               ],
             ),
           ),
@@ -174,7 +179,8 @@ class _DashboardStatsBody extends StatelessWidget {
                         ? '${full.averageRating!.toStringAsFixed(1)}★ (${full.publishedReviewsCount})'
                         : 'Account notifications',
                     icon: Icons.notifications_outlined,
-                    onTap: () => context.go(UserRoutePaths.teacherProfile),
+                    onTap: () =>
+                        context.push(UserRoutePaths.teacherNotifications),
                   ),
                 ),
               ],
