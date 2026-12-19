@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hometutorly_auth/hometutorly_auth.dart';
+import 'package:hometutorly_core/hometutorly_core.dart';
 import 'package:hometutorly_design_system/hometutorly_design_system.dart';
 import 'package:hometutorly_models/hometutorly_models.dart';
 import 'package:hometutorly_routing/hometutorly_routing.dart';
 
 import '../../../app/router/user_router.dart';
 import '../../../shared/widgets/user_shell_scaffold.dart';
+import '../application/parent_providers.dart';
+import '../domain/parent_models.dart';
 
-/// Parent role profile and onboarding management tab.
+/// Parent role profile overview, guardian info, preferences, and saved
+/// addresses navigation.
 class ParentProfileScreen extends ConsumerWidget {
   /// Creates a [ParentProfileScreen].
   const ParentProfileScreen({super.key});
@@ -16,7 +20,10 @@ class ParentProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentAppUserProvider);
+    final profileAsync = ref.watch(parentProfileBundleProvider);
+    final addressesAsync = ref.watch(parentAddressesProvider);
     final themeExt = context.appTheme;
+
     final displayName = user?.fullName.trim().isNotEmpty == true
         ? user!.fullName.trim()
         : 'Parent Account';
@@ -31,6 +38,7 @@ class ParentProfileScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppCard(
+            elevated: true,
             title: displayName,
             subtitle: user?.email ?? user?.phone ?? 'Verified account',
             trailing: const AppBadge(
@@ -56,23 +64,32 @@ class ParentProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                PrimaryButton(
-                  label: 'Edit Profile Details',
-                  icon: Icons.edit_outlined,
-                  isExpanded: true,
-                  onPressed: () =>
-                      context.push(UserRoutePaths.parentProfileSetup),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                SecondaryButton(
-                  label: 'Add Service Address',
-                  icon: Icons.location_on_outlined,
-                  isExpanded: true,
-                  onPressed: () =>
-                      context.push(UserRoutePaths.parentAddressSetup),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    PrimaryButton(
+                      label: 'Edit Profile & Preferences',
+                      icon: Icons.edit_outlined,
+                      onPressed: () =>
+                          context.push(UserRoutePaths.parentProfileEdit),
+                    ),
+                    SecondaryButton(
+                      label: 'Saved Addresses',
+                      icon: Icons.location_on_outlined,
+                      onPressed: () =>
+                          context.push(UserRoutePaths.parentAddresses),
+                    ),
+                    AppOutlinedButton(
+                      label: 'Matched Teachers',
+                      icon: Icons.handshake_outlined,
+                      onPressed: () =>
+                          context.push(UserRoutePaths.parentMatches),
+                    ),
+                  ],
                 ),
                 if (hasDualRole) ...[
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.md),
                   AppOutlinedButton(
                     label: 'Switch to Teacher Mode',
                     icon: Icons.swap_horiz_outlined,
@@ -91,6 +108,151 @@ class ParentProfileScreen extends ConsumerWidget {
                       ref.read(currentAppUserProvider.notifier).signOut(),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          profileAsync.when(
+            loading: () => const AppSkeletonCard(),
+            error: (error, _) => error is ConfigurationException
+                ? const SizedBox.shrink()
+                : AppErrorState(
+                    title: 'Profile Details Unavailable',
+                    message: error is ParentApiException
+                        ? error.message
+                        : 'Could not load Parent guardian details.',
+                    onRetry: () => ref.invalidate(parentProfileBundleProvider),
+                  ),
+            data: (bundle) => AppCard(
+              title: 'Guardian & Learning Preferences',
+              subtitle: 'Stored in parent_profiles & parent_preferences',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ProfileRow(
+                    label: 'Guardian Relation',
+                    value: bundle.guardianRelation ?? 'Not specified',
+                  ),
+                  _ProfileRow(
+                    label: 'Emergency Contact',
+                    value: bundle.emergencyContactPhone ?? 'Not specified',
+                  ),
+                  _ProfileRow(
+                    label: 'Preferred Tutor Mode',
+                    value: bundle.preferredMode ?? 'Any',
+                  ),
+                  _ProfileRow(
+                    label: 'Preferred Tutor Gender',
+                    value: bundle.preferredTutorGender ?? 'Any',
+                  ),
+                  _ProfileRow(
+                    label: 'Preferred Language',
+                    value: bundle.preferredLanguage ?? 'Not specified',
+                  ),
+                  _ProfileRow(
+                    label: 'Max Distance',
+                    value: bundle.maxDistanceKm != null
+                        ? '${bundle.maxDistanceKm} km'
+                        : 'Not specified',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          addressesAsync.when(
+            loading: () => const AppSkeletonCard(),
+            error: (error, _) => error is ConfigurationException
+                ? const SizedBox.shrink()
+                : AppErrorState(
+                    title: 'Unable to Load Addresses',
+                    message: error is ParentApiException
+                        ? error.message
+                        : 'Could not fetch saved addresses.',
+                    onRetry: () => ref.invalidate(parentAddressesProvider),
+                  ),
+            data: (addresses) => AppCard(
+              title: 'Saved Service Addresses (${addresses.length})',
+              subtitle: 'Private until authorized contact unlock',
+              trailing: TextButton(
+                onPressed: () => context.push(UserRoutePaths.parentAddresses),
+                child: const Text('Manage'),
+              ),
+              child: addresses.isEmpty
+                  ? AppEmptyState(
+                      icon: Icons.location_off_outlined,
+                      title: 'No Saved Addresses',
+                      message:
+                          'Add a residential or neighborhood address before creating a tuition requirement.',
+                      actionLabel: 'Add Address',
+                      onAction: () =>
+                          context.push(UserRoutePaths.parentAddressSetup),
+                    )
+                  : Column(
+                      children: [
+                        for (final addr in addresses) ...[
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.home_outlined,
+                              color: addr.isPrimary
+                                  ? Theme.of(context).colorScheme.primary
+                                  : themeExt.textSecondary,
+                            ),
+                            title: Text(addr.label),
+                            subtitle: Text(
+                              '${addr.addressLine1}, ${addr.city}, ${addr.state} ${addr.postalCode}',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: themeExt.textSecondary,
+                              ),
+                            ),
+                            trailing: addr.isPrimary
+                                ? const AppBadge(
+                                    label: 'Primary',
+                                    variant: AppBadgeVariant.success,
+                                  )
+                                : null,
+                          ),
+                          if (addr != addresses.last) const Divider(),
+                        ],
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeExt = context.appTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 160,
+            child: Text(
+              label,
+              style: AppTypography.bodySmall.copyWith(
+                color: themeExt.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTypography.bodyMedium.copyWith(
+                color: themeExt.textPrimary,
+              ),
             ),
           ),
         ],

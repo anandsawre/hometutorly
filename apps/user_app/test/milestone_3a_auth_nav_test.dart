@@ -491,7 +491,7 @@ void main() {
         await tester.tap(find.text('Find Teachers'));
         await tester.pumpAndSettle();
         expect(
-          find.text('Find Teachers Coming in Milestone 3B/3C'),
+          find.text('Discover Approved Tutors'),
           findsOneWidget,
         );
 

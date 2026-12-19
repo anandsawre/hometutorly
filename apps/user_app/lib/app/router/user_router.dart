@@ -16,8 +16,18 @@ import '../../features/authentication/presentation/splash_screen.dart';
 import '../../features/authentication/presentation/verification_screen.dart';
 import '../../features/authentication/presentation/welcome_screen.dart';
 import '../../features/parent/presentation/parent_address_setup_screen.dart';
+import '../../features/parent/presentation/parent_addresses_screen.dart';
+import '../../features/parent/presentation/parent_edit_profile_screen.dart';
+import '../../features/parent/presentation/parent_find_teachers_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
+import '../../features/parent/presentation/parent_match_detail_screen.dart';
+import '../../features/parent/presentation/parent_matches_screen.dart';
+import '../../features/parent/presentation/parent_notifications_screen.dart';
 import '../../features/parent/presentation/parent_profile_screen.dart';
+import '../../features/parent/presentation/parent_requirement_detail_screen.dart';
+import '../../features/parent/presentation/parent_requirement_wizard_screen.dart';
+import '../../features/parent/presentation/parent_requirements_screen.dart';
+import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
 import '../../features/teacher/presentation/teacher_home_screen.dart';
 import '../../features/teacher/presentation/teacher_match_unlock_screen.dart';
 import '../../features/teacher/presentation/teacher_matches_screen.dart';
@@ -44,11 +54,49 @@ abstract final class UserRoutePaths {
   /// Parent home route.
   static const String parentHome = '/parent';
 
-  /// Parent tutor discovery tab (Milestone 3B/3C).
+  /// Parent notifications route.
+  static const String parentNotifications = '/parent/notifications';
+
+  /// Parent tutor discovery tab.
   static const String parentFindTeachers = '/parent/find-teachers';
 
-  /// Parent requirements tab (Milestone 3B).
+  /// Approved teacher public profile route template.
+  static const String parentTeacherDetail = '/parent/find-teachers/:teacherId';
+
+  /// Builds the teacher public profile route for [teacherId].
+  static String parentTeacherDetailPath(String teacherId) =>
+      '/parent/find-teachers/$teacherId';
+
+  /// Parent requirements tab.
   static const String parentRequirements = '/parent/requirements';
+
+  /// Parent tuition requirement creation wizard route.
+  static const String parentRequirementNew = '/parent/requirements/new';
+
+  /// Parent tuition requirement detail route template.
+  static const String parentRequirementDetail = '/parent/requirements/:reqId';
+
+  /// Builds the requirement detail route for [reqId].
+  static String parentRequirementDetailPath(String reqId) =>
+      '/parent/requirements/$reqId';
+
+  /// Parent tuition requirement edit wizard route template.
+  static const String parentRequirementEdit =
+      '/parent/requirements/:reqId/edit';
+
+  /// Builds the requirement edit route for [reqId].
+  static String parentRequirementEditPath(String reqId) =>
+      '/parent/requirements/$reqId/edit';
+
+  /// Parent assigned matches route.
+  static const String parentMatches = '/parent/matches';
+
+  /// Parent single match detail route template.
+  static const String parentMatchDetail = '/parent/matches/:matchId';
+
+  /// Builds the parent match detail route for [matchId].
+  static String parentMatchDetailPath(String matchId) =>
+      '/parent/matches/$matchId';
 
   /// Parent messages tab (Milestone 3E).
   static const String parentMessages = '/parent/messages';
@@ -56,7 +104,13 @@ abstract final class UserRoutePaths {
   /// Parent profile tab.
   static const String parentProfile = '/parent/profile';
 
-  /// Parent profile edit route.
+  /// Parent full profile and preferences editor route.
+  static const String parentProfileEdit = '/parent/profile/edit';
+
+  /// Parent saved addresses management route.
+  static const String parentAddresses = '/parent/addresses';
+
+  /// Parent initial profile setup route.
   static const String parentProfileSetup = '/parent/profile-setup';
 
   /// Parent location and address setup route.
@@ -243,29 +297,47 @@ final userRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ParentHomeScreen(),
       ),
       GoRoute(
+        path: UserRoutePaths.parentNotifications,
+        builder: (context, state) => const ParentNotificationsScreen(),
+      ),
+      GoRoute(
         path: UserRoutePaths.parentFindTeachers,
-        builder: (context, state) => const RoleModulePreviewScreen(
-          title: 'Find Teachers',
-          roleLabel: 'Parent',
-          activeRoutePath: UserRoutePaths.parentFindTeachers,
-          milestoneTag: 'Milestone 3B/3C',
-          icon: Icons.search_outlined,
-          description:
-              'Approved tutor search, filters, and teacher profile previews will be built in the upcoming Parent discovery milestone.',
+        builder: (context, state) => const ParentFindTeachersScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentTeacherDetail,
+        builder: (context, state) => ParentTeacherDetailScreen(
+          teacherId: state.pathParameters['teacherId'] ?? '',
         ),
       ),
       GoRoute(
         path: UserRoutePaths.parentRequirements,
-        builder: (context, state) => const RoleModulePreviewScreen(
-          title: 'My Requirements',
-          roleLabel: 'Parent',
-          activeRoutePath: UserRoutePaths.parentRequirements,
-          milestoneTag: 'Milestone 3B',
-          icon: Icons.assignment_outlined,
-          description:
-              'Creating, editing, and managing tuition requirements will be implemented in Milestone 3B.',
-          primaryActionLabel: 'Setup Location & Address First',
-          primaryActionRoute: UserRoutePaths.parentAddressSetup,
+        builder: (context, state) => const ParentRequirementsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentRequirementNew,
+        builder: (context, state) => const ParentRequirementWizardScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentRequirementDetail,
+        builder: (context, state) => ParentRequirementDetailScreen(
+          requirementId: state.pathParameters['reqId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentRequirementEdit,
+        builder: (context, state) => ParentRequirementWizardScreen(
+          requirementId: state.pathParameters['reqId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentMatches,
+        builder: (context, state) => const ParentMatchesScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentMatchDetail,
+        builder: (context, state) => ParentMatchDetailScreen(
+          matchId: state.pathParameters['matchId'] ?? '',
         ),
       ),
       GoRoute(
@@ -283,6 +355,14 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentProfile,
         builder: (context, state) => const ParentProfileScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentProfileEdit,
+        builder: (context, state) => const ParentEditProfileScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentAddresses,
+        builder: (context, state) => const ParentAddressesScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.parentProfileSetup,
