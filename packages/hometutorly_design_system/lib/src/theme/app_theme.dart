@@ -167,10 +167,19 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: extension.brandSurface,
+        backgroundColor: extension.surfaceElevated,
         selectedColor: colorScheme.primary,
         labelStyle: AppTypography.labelMedium.copyWith(
           color: extension.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: AppTypography.labelMedium.copyWith(
+          color: AppColors.onPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xxs,
         ),
         side: BorderSide(color: extension.border),
         shape: RoundedRectangleBorder(

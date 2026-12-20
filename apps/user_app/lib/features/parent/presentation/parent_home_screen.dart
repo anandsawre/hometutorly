@@ -27,15 +27,28 @@ class ParentHomeScreen extends ConsumerWidget {
       title: 'Parent Home',
       roleLabel: 'Parent',
       activeRoutePath: UserRoutePaths.parentHome,
+      onRefresh: () async {
+        ref.invalidate(parentDashboardProvider);
+        await ref.read(parentDashboardProvider.future);
+      },
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Parent Portal',
             title: 'Parent Dashboard',
-            subtitle: 'Welcome back, $displayName',
-            trailing: const AppBadge(label: 'Verified Portal'),
-            child: Wrap(
+            subtitle:
+                'Welcome back, $displayName. Manage requirements, tutors, and matches in one place.',
+            leading: AppAvatar(
+              label: displayName,
+              size: 48,
+              verified: true,
+            ),
+            trailing: const AppBadge(
+              label: 'Verified Portal',
+              variant: AppBadgeVariant.success,
+            ),
+            footer: Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
@@ -65,7 +78,7 @@ class ParentHomeScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           summaryAsync.when(
             loading: () => const AppSkeletonList(),
             error: (error, _) {
@@ -103,6 +116,7 @@ class _DashboardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeExt = context.appTheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,6 +132,11 @@ class _DashboardContent extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
+        const AppSectionHeader(
+          title: 'Overview',
+          subtitle: 'Live summary from your Home Tutorly account',
+        ),
+        const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
           builder: (context, constraints) {
             final crossCount = constraints.maxWidth >= 720 ? 4 : 2;
@@ -132,41 +151,45 @@ class _DashboardContent extends StatelessWidget {
               children: [
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Open Requests',
                     value: '${summary.openRequirementsCount}',
                     subtitle: '${summary.requirementsCount} total',
                     icon: Icons.assignment_outlined,
+                    accentColor: scheme.primary,
                     onTap: () => context.go(UserRoutePaths.parentRequirements),
                   ),
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Approved Tutors',
                     value: '${summary.approvedTeachersCount}',
                     subtitle: 'Accepting students',
                     icon: Icons.school_outlined,
+                    accentColor: themeExt.info,
                     onTap: () => context.go(UserRoutePaths.parentFindTeachers),
                   ),
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Matches',
                     value: '${summary.matchesCount}',
                     subtitle: 'View statuses',
                     icon: Icons.handshake_outlined,
+                    accentColor: themeExt.success,
                     onTap: () => context.push(UserRoutePaths.parentMatches),
                   ),
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Unread Alerts',
                     value: '${summary.unreadNotificationsCount}',
                     subtitle: 'Notifications',
                     icon: Icons.notifications_active_outlined,
+                    accentColor: themeExt.warning,
                     onTap: () =>
                         context.push(UserRoutePaths.parentNotifications),
                   ),
@@ -175,8 +198,9 @@ class _DashboardContent extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xl),
         AppCard(
+          elevated: true,
           title: 'Recent Tuition Requirements',
           subtitle: summary.recentRequirements.isEmpty
               ? 'No requirements posted yet'
@@ -198,20 +222,16 @@ class _DashboardContent extends StatelessWidget {
               : Column(
                   children: [
                     for (final req in summary.recentRequirements) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Grade ${req.studentGrade}${req.board != null ? ' • ${req.board}' : ''}',
-                          style: AppTypography.titleSmall,
-                        ),
-                        subtitle: Text(
-                          req.subjects.isNotEmpty
-                              ? req.subjects.join(', ')
-                              : 'No subjects listed',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: themeExt.textSecondary,
-                          ),
-                        ),
+                      AppMenuTile(
+                        icon: Icons.menu_book_outlined,
+                        accentColor: req.status == RequirementStatus.open
+                            ? themeExt.success
+                            : themeExt.info,
+                        title:
+                            'Grade ${req.studentGrade}${req.board != null ? ' • ${req.board}' : ''}',
+                        subtitle: req.subjects.isNotEmpty
+                            ? req.subjects.join(', ')
+                            : 'No subjects listed',
                         trailing: AppBadge(
                           label: req.status.displayLabel,
                           variant: req.status == RequirementStatus.open
@@ -246,31 +266,17 @@ class _DashboardContent extends StatelessWidget {
               : Column(
                   children: [
                     for (final note in summary.recentNotifications) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          note.isUnread
-                              ? Icons.mark_email_unread_outlined
-                              : Icons.notifications_outlined,
-                          color: note.isUnread
-                              ? Theme.of(context).colorScheme.primary
-                              : themeExt.textSecondary,
-                        ),
-                        title:
-                            Text(note.title, style: AppTypography.titleSmall),
-                        subtitle: Text(
-                          note.body,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodySmall.copyWith(
-                            color: themeExt.textSecondary,
-                          ),
-                        ),
-                        trailing: note.isUnread
-                            ? const AppBadge(
-                                label: 'New',
-                              )
-                            : null,
+                      AppMenuTile(
+                        icon: note.isUnread
+                            ? Icons.mark_email_unread_outlined
+                            : Icons.notifications_outlined,
+                        accentColor: note.isUnread
+                            ? scheme.primary
+                            : themeExt.textSecondary,
+                        title: note.title,
+                        subtitle: note.body,
+                        trailing:
+                            note.isUnread ? const AppBadge(label: 'New') : null,
                         onTap: () =>
                             context.push(UserRoutePaths.parentNotifications),
                       ),
@@ -281,64 +287,6 @@ class _DashboardContent extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final themeExt = context.appTheme;
-
-    return AppCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                icon,
-                size: AppDimensions.iconMd,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const Spacer(),
-              Text(
-                value,
-                style: AppTypography.headlineSmall.copyWith(
-                  color: themeExt.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            label,
-            style:
-                AppTypography.titleSmall.copyWith(color: themeExt.textPrimary),
-          ),
-          Text(
-            subtitle,
-            style: AppTypography.bodySmall.copyWith(
-              color: themeExt.textSecondary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

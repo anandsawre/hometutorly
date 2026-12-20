@@ -62,17 +62,23 @@ class AppSettingsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Preferences',
             title: 'Account & Role Settings',
             subtitle: user?.fullName.trim().isNotEmpty == true
                 ? user!.fullName.trim()
                 : 'Home Tutorly Account',
+            leading: AppAvatar(
+              label: user?.fullName.trim().isNotEmpty == true
+                  ? user!.fullName.trim()
+                  : 'HT',
+              size: 48,
+            ),
             trailing: AppBadge(
               label: isParent ? 'Parent Active' : 'Teacher Active',
               variant: AppBadgeVariant.success,
             ),
-            child: Column(
+            footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (user?.email != null) ...[

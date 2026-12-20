@@ -102,7 +102,15 @@ class _RoleBenefitTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 24, color: accent),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Icon(icon, size: 22, color: accent),
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

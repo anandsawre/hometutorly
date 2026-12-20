@@ -35,15 +35,22 @@ class TeacherPaymentsDashboardScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Billing & Ledger',
             title: 'Teacher Payments',
             subtitle:
                 'Track Razorpay unlock orders, backend captures, receipts & refunds',
+            leading: AppAvatar(
+              label: 'RP',
+              icon: Icons.payments_outlined,
+              size: 48,
+              backgroundColor: context.appTheme.brandSurface,
+              foregroundColor: AppColors.primary,
+            ),
             trailing: const AppBadge(
               label: 'Razorpay',
             ),
-            child: Wrap(
+            footer: Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
@@ -121,7 +128,7 @@ class _DashboardContent extends StatelessWidget {
               children: [
                 SizedBox(
                   width: cardWidth,
-                  child: _PaymentMetricTile(
+                  child: AppStatCard(
                     label: 'Total Payments',
                     value: '${stats.totalPaymentsCount}',
                     subtitle: '${stats.formattedTotalPaid} confirmed',
@@ -133,7 +140,7 @@ class _DashboardContent extends StatelessWidget {
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _PaymentMetricTile(
+                  child: AppStatCard(
                     label: 'Successful',
                     value: '${stats.successfulPaymentsCount}',
                     subtitle: 'Captured by server',
@@ -145,7 +152,7 @@ class _DashboardContent extends StatelessWidget {
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _PaymentMetricTile(
+                  child: AppStatCard(
                     label: 'Pending',
                     value: '${stats.pendingTransactionsCount}',
                     subtitle: 'Awaiting capture',
@@ -157,7 +164,7 @@ class _DashboardContent extends StatelessWidget {
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _PaymentMetricTile(
+                  child: AppStatCard(
                     label: 'Failed',
                     value: '${stats.failedTransactionsCount}',
                     subtitle: stats.refundedCount > 0
@@ -250,61 +257,6 @@ class _DashboardContent extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _PaymentMetricTile extends StatelessWidget {
-  const _PaymentMetricTile({
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final Color accentColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final themeExt = context.appTheme;
-
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: accentColor, size: AppDimensions.iconMd),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            value,
-            style: AppTypography.headlineSmall.copyWith(
-              color: themeExt.textPrimary,
-            ),
-          ),
-          Text(
-            label,
-            style: AppTypography.titleSmall.copyWith(
-              color: themeExt.textPrimary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            subtitle,
-            style: AppTypography.bodySmall.copyWith(
-              color: themeExt.textSecondary,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
     );
   }
 }

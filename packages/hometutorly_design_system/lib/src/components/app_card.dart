@@ -48,6 +48,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeExt = context.appTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final content = Padding(
       padding: padding,
       child: Column(
@@ -56,6 +57,7 @@ class AppCard extends StatelessWidget {
         children: [
           if (title != null || trailing != null) ...[
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Column(
@@ -66,6 +68,7 @@ class AppCard extends StatelessWidget {
                           title!,
                           style: AppTypography.titleMedium.copyWith(
                             color: themeExt.textPrimary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       if (subtitle != null) ...[
@@ -80,7 +83,10 @@ class AppCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailing != null) trailing!,
+                if (trailing != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  trailing!,
+                ],
               ],
             ),
             const SizedBox(height: AppSpacing.md),
@@ -105,7 +111,7 @@ class AppCard extends StatelessWidget {
           : content,
     );
 
-    if (!elevated) {
+    if (!elevated || isDark) {
       return card;
     }
 

@@ -113,7 +113,9 @@ class AppAdaptiveNavShell extends StatelessWidget {
               child: Text(
                 title,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleLarge,
+                style: AppTypography.titleLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -121,6 +123,10 @@ class AppAdaptiveNavShell extends StatelessWidget {
           ],
         ),
         actions: actions,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: themeExt.divider),
+        ),
       ),
       body: useRail && destinations.isNotEmpty
           ? Row(
@@ -130,6 +136,7 @@ class AppAdaptiveNavShell extends StatelessWidget {
                   selectedIndex: safeIndex,
                   onDestinationSelected: onSelectDestination,
                   extended: isDesktop,
+                  minExtendedWidth: 224,
                   labelType: isDesktop
                       ? NavigationRailLabelType.none
                       : NavigationRailLabelType.selected,
@@ -157,17 +164,23 @@ class AppAdaptiveNavShell extends StatelessWidget {
             )
           : mainBody,
       bottomNavigationBar: !useRail && destinations.isNotEmpty
-          ? NavigationBar(
-              selectedIndex: safeIndex,
-              onDestinationSelected: onSelectDestination,
-              destinations: [
-                for (final dest in destinations)
-                  NavigationDestination(
-                    icon: Icon(dest.icon),
-                    selectedIcon: Icon(dest.selectedIcon),
-                    label: dest.label,
-                  ),
-              ],
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: themeExt.divider)),
+              ),
+              child: NavigationBar(
+                height: 68,
+                selectedIndex: safeIndex,
+                onDestinationSelected: onSelectDestination,
+                destinations: [
+                  for (final dest in destinations)
+                    NavigationDestination(
+                      icon: Icon(dest.icon),
+                      selectedIcon: Icon(dest.selectedIcon),
+                      label: dest.label,
+                    ),
+                ],
+              ),
             )
           : null,
     );

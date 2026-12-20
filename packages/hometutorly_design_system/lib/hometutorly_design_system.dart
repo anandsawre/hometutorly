@@ -11,6 +11,7 @@ export 'src/components/app_feedback.dart';
 export 'src/components/app_indicators.dart';
 export 'src/components/app_inputs.dart';
 export 'src/components/app_overlays.dart';
+export 'src/components/app_premium_components.dart';
 export 'src/components/app_skeleton.dart';
 export 'src/components/app_states.dart';
 export 'src/extensions/app_theme_extension.dart';

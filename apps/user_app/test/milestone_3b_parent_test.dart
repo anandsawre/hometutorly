@@ -580,6 +580,9 @@ void main() {
         expect(find.text('Unread Alerts'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
+        await tester.ensureVisible(
+          find.widgetWithText(AppOutlinedButton, 'Notifications'),
+        );
         await tester.tap(
           find.widgetWithText(AppOutlinedButton, 'Notifications'),
         );
@@ -821,6 +824,7 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(find.text('Browse Tutors'));
         await tester.tap(find.text('Browse Tutors'));
         await tester.pumpAndSettle();
 
@@ -872,6 +876,7 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(find.text('Browse Tutors'));
         await tester.tap(find.text('Browse Tutors'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(

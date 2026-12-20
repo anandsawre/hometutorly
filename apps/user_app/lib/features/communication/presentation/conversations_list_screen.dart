@@ -42,16 +42,26 @@ class ConversationsListScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: isParent ? 'Parent Inbox' : 'Tutor Inbox',
             title: isParent ? 'Parent Messages' : 'Teacher Messages',
             subtitle:
                 'Private match conversations & platform alerts under strict RLS isolation',
+            accentColor: isParent ? AppColors.primary : AppColors.secondary,
+            leading: AppAvatar(
+              label: isParent ? 'PM' : 'TM',
+              icon: Icons.forum_outlined,
+              size: 46,
+              backgroundColor:
+                  isParent ? themeExt.brandSurface : themeExt.infoSurface,
+              foregroundColor:
+                  isParent ? AppColors.primary : AppColors.secondary,
+            ),
             trailing: AppBadge(
               label: isParent ? 'Parent Chat' : 'Tutor Chat',
               variant: AppBadgeVariant.info,
             ),
-            child: Wrap(
+            footer: Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [

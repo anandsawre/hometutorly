@@ -36,10 +36,19 @@ class TeacherProfileScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Tutor Account',
             title: displayName,
             subtitle: user?.email ?? user?.phone ?? 'Verified account',
+            accentColor: AppColors.secondary,
+            leading: AppAvatar(
+              label: displayName,
+              size: 52,
+              backgroundColor: themeExt.infoSurface,
+              foregroundColor: AppColors.secondary,
+              verified: fullAsync.valueOrNull?.profile.verificationStatus ==
+                  VerificationStatus.approved,
+            ),
             trailing: fullAsync.valueOrNull != null
                 ? AppBadge(
                     label: verificationStatusLabel(
@@ -53,7 +62,7 @@ class TeacherProfileScreen extends ConsumerWidget {
                     label: 'Teacher',
                     variant: AppBadgeVariant.info,
                   ),
-            child: Column(
+            footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (user?.phone != null && user!.phone!.trim().isNotEmpty) ...[
@@ -217,50 +226,44 @@ class _TeacherCredentialsHub extends ConsumerWidget {
           subtitle: 'Manage each profile section individually',
           child: Column(
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.school_outlined),
-                title: const Text('Education & Qualifications'),
-                subtitle: Text('${full.qualifications.length} saved degree(s)'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.school_outlined,
+                accentColor: AppColors.secondary,
+                title: 'Education & Qualifications',
+                subtitle: '${full.qualifications.length} saved degree(s)',
                 onTap: () => context.push(UserRoutePaths.teacherQualifications),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.work_outline),
-                title: const Text('Teaching Experience'),
-                subtitle: Text('${full.experience.length} saved role(s)'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.work_outline,
+                accentColor: themeExt.info,
+                title: 'Teaching Experience',
+                subtitle: '${full.experience.length} saved role(s)',
                 onTap: () => context.push(UserRoutePaths.teacherExperience),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.menu_book_outlined),
-                title: const Text('Subjects & Class Levels'),
-                subtitle: Text('${full.subjects.length} subject entry(s)'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.menu_book_outlined,
+                accentColor: Theme.of(context).colorScheme.primary,
+                title: 'Subjects & Class Levels',
+                subtitle: '${full.subjects.length} subject entry(s)',
                 onTap: () => context.push(UserRoutePaths.teacherSubjects),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.schedule_outlined),
-                title: const Text('Service Area & Availability'),
-                subtitle: Text(
-                  '${full.availability.length} weekly slot(s) · ${profile.serviceRadiusKm} km',
-                ),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.schedule_outlined,
+                accentColor: themeExt.warning,
+                title: 'Service Area & Availability',
+                subtitle:
+                    '${full.availability.length} weekly slot(s) · ${profile.serviceRadiusKm} km',
                 onTap: () => context.push(UserRoutePaths.teacherAvailability),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.verified_user_outlined),
-                title: const Text('Verification Documents'),
-                subtitle: Text('${full.documents.length} uploaded file(s)'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.verified_user_outlined,
+                accentColor: themeExt.success,
+                title: 'Verification Documents',
+                subtitle: '${full.documents.length} uploaded file(s)',
                 onTap: () => context.push(UserRoutePaths.teacherDocuments),
               ),
             ],
@@ -272,52 +275,51 @@ class _TeacherCredentialsHub extends ConsumerWidget {
           subtitle: 'Messages, notifications, reviews, settings, and legal',
           child: Column(
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: const Text('Messages & Chat'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.chat_bubble_outline,
+                accentColor: AppColors.secondary,
+                title: 'Messages & Chat',
+                subtitle: 'Private match conversations',
                 onTap: () => context.push(UserRoutePaths.teacherMessages),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_outlined),
-                title: const Text('Notifications'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.notifications_outlined,
+                accentColor: themeExt.warning,
+                title: 'Notifications',
+                subtitle: 'Match & payment status alerts',
                 onTap: () => context.push(UserRoutePaths.teacherNotifications),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.star_outline),
-                title: const Text('Reviews & Ratings'),
-                subtitle: const Text('Published feedback & moderation status'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.star_outline,
+                accentColor: AppColors.accent,
+                title: 'Reviews & Ratings',
+                subtitle: 'Published feedback & moderation status',
                 onTap: () => context.push(UserRoutePaths.teacherReviews),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.support_agent_outlined),
-                title: const Text('Help & Support'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.support_agent_outlined,
+                accentColor: themeExt.info,
+                title: 'Help & Support',
+                subtitle: 'Raise & track support tickets',
                 onTap: () => context.push(UserRoutePaths.teacherSupport),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('App Settings'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.settings_outlined,
+                accentColor: themeExt.textSecondary,
+                title: 'App Settings',
+                subtitle: 'Appearance, role switcher & account',
                 onTap: () => context.push(UserRoutePaths.teacherSettings),
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Privacy Policy & Terms'),
-                trailing: const Icon(Icons.chevron_right),
+              AppMenuTile(
+                icon: Icons.privacy_tip_outlined,
+                accentColor: themeExt.success,
+                title: 'Privacy Policy & Terms',
+                subtitle: 'Data protection & usage guidelines',
                 onTap: () => context.push(UserRoutePaths.teacherPrivacy),
               ),
             ],

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../colors/app_colors.dart';
 import '../extensions/app_theme_extension.dart';
 import '../spacing/app_spacing.dart';
 import '../tokens/app_dimensions.dart';
@@ -44,12 +43,25 @@ class AppEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: AppDimensions.iconXl, color: AppColors.supporting),
-            const SizedBox(height: AppSpacing.md),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: themeExt.brandSurface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 30,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               style: AppTypography.titleMedium.copyWith(
                 color: themeExt.textPrimary,
+                fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.center,
             ),
@@ -105,16 +117,25 @@ class AppErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: AppDimensions.iconXl,
-              color: themeExt.error,
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: themeExt.errorSurface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline,
+                size: 30,
+                color: themeExt.error,
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               style: AppTypography.titleMedium.copyWith(
                 color: themeExt.textPrimary,
+                fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.center,
             ),

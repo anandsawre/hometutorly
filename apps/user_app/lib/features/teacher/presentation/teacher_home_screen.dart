@@ -12,7 +12,7 @@ import '../domain/teacher_models.dart';
 import 'widgets/teacher_verification_components.dart';
 
 /// Live Teacher Home Dashboard displaying verification status, Supabase-backed
-/// statistics, onboarding readiness, recent open opportunities, and matches.
+/// statistics, onboarding readiness progress, recent opportunities, and matches.
 class TeacherHomeScreen extends ConsumerWidget {
   /// Creates a [TeacherHomeScreen].
   const TeacherHomeScreen({super.key});
@@ -29,15 +29,30 @@ class TeacherHomeScreen extends ConsumerWidget {
       title: 'Teacher Home',
       roleLabel: 'Teacher',
       activeRoutePath: UserRoutePaths.teacherHome,
+      onRefresh: () async {
+        ref.invalidate(teacherDashboardStatsProvider);
+        await ref.read(teacherDashboardStatsProvider.future);
+      },
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Tutor Portal',
             title: 'Teacher Dashboard',
-            subtitle: 'Welcome back, $displayName',
-            trailing: const AppBadge(label: 'Tutor Portal'),
-            child: Wrap(
+            subtitle:
+                'Welcome back, $displayName. Track verification, tuition leads, and assigned matches.',
+            accentColor: AppColors.secondary,
+            leading: AppAvatar(
+              label: displayName,
+              size: 48,
+              backgroundColor: context.appTheme.infoSurface,
+              foregroundColor: AppColors.secondary,
+            ),
+            trailing: const AppBadge(
+              label: 'Tutor Portal',
+              variant: AppBadgeVariant.info,
+            ),
+            footer: Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
@@ -72,7 +87,7 @@ class TeacherHomeScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           statsAsync.when(
             loading: () => const AppSkeletonList(),
             error: (error, _) {
@@ -112,6 +127,7 @@ class _DashboardStatsBody extends StatelessWidget {
     final full = stats.fullProfile;
     final profile = full.profile;
     final themeExt = context.appTheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,6 +141,30 @@ class _DashboardStatsBody extends StatelessWidget {
           onAction: () => context.push(UserRoutePaths.teacherDocuments),
         ),
         const SizedBox(height: AppSpacing.lg),
+        AppCard(
+          title: 'Onboarding Readiness',
+          subtitle:
+              'Complete every section to strengthen your verification & matching profile',
+          trailing: TextButton(
+            onPressed: () => context.push(UserRoutePaths.teacherOnboarding),
+            child: const Text('Continue Setup'),
+          ),
+          child: AppCompletionBar(
+            label: 'Sections completed',
+            completed: full.completedChecklistCount,
+            total: TeacherFullProfile.totalChecklistCount,
+            accentColor: full.completedChecklistCount >=
+                    TeacherFullProfile.totalChecklistCount
+                ? themeExt.success
+                : scheme.primary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const AppSectionHeader(
+          title: 'Performance Overview',
+          subtitle: 'Real-time counts from your Teacher account',
+        ),
+        const SizedBox(height: AppSpacing.md),
         LayoutBuilder(
           builder: (context, constraints) {
             final crossCount = constraints.maxWidth >= 720 ? 4 : 2;
@@ -139,39 +179,42 @@ class _DashboardStatsBody extends StatelessWidget {
               children: [
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Open Tuitions',
                     value: '${stats.openOpportunitiesCount}',
                     subtitle: 'No Parent PII shown',
                     icon: Icons.explore_outlined,
+                    accentColor: AppColors.secondary,
                     onTap: () =>
                         context.go(UserRoutePaths.teacherOpportunities),
                   ),
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Assigned Matches',
                     value: '${stats.assignedMatchesCount}',
                     subtitle: '${stats.unlockedMatchesCount} unlocked',
                     icon: Icons.handshake_outlined,
+                    accentColor: themeExt.success,
                     onTap: () => context.go(UserRoutePaths.teacherMatches),
                   ),
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Readiness',
                     value:
                         '${full.completedChecklistCount}/${TeacherFullProfile.totalChecklistCount}',
                     subtitle: 'Profile checklist',
                     icon: Icons.task_alt_outlined,
+                    accentColor: scheme.primary,
                     onTap: () => context.push(UserRoutePaths.teacherOnboarding),
                   ),
                 ),
                 SizedBox(
                   width: cardWidth,
-                  child: _MetricTile(
+                  child: AppStatCard(
                     label: 'Unread Alerts',
                     value: '${stats.unreadNotificationsCount}',
                     subtitle: full.publishedReviewsCount > 0 &&
@@ -179,6 +222,7 @@ class _DashboardStatsBody extends StatelessWidget {
                         ? '${full.averageRating!.toStringAsFixed(1)}★ (${full.publishedReviewsCount})'
                         : 'Account notifications',
                     icon: Icons.notifications_outlined,
+                    accentColor: themeExt.warning,
                     onTap: () =>
                         context.push(UserRoutePaths.teacherNotifications),
                   ),
@@ -187,8 +231,9 @@ class _DashboardStatsBody extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xl),
         AppCard(
+          elevated: true,
           title: 'Recent Open Tuition Opportunities',
           subtitle: stats.recentOpportunities.isEmpty
               ? 'No open tuition requirements currently'
@@ -210,20 +255,14 @@ class _DashboardStatsBody extends StatelessWidget {
               : Column(
                   children: [
                     for (final item in stats.recentOpportunities) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          '${item.studentGrade}${item.board != null ? ' · ${item.board}' : ''}',
-                          style: AppTypography.titleSmall,
-                        ),
-                        subtitle: Text(
-                          item.subjects.isNotEmpty
-                              ? item.subjects.join(', ')
-                              : 'Subjects flexible',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: themeExt.textSecondary,
-                          ),
-                        ),
+                      AppMenuTile(
+                        icon: Icons.menu_book_outlined,
+                        accentColor: AppColors.secondary,
+                        title:
+                            '${item.studentGrade}${item.board != null ? ' · ${item.board}' : ''}',
+                        subtitle: item.subjects.isNotEmpty
+                            ? item.subjects.join(', ')
+                            : 'Subjects flexible',
                         trailing: item.mode != null
                             ? AppBadge(
                                 label: item.mode!,
@@ -245,37 +284,34 @@ class _DashboardStatsBody extends StatelessWidget {
           title: 'Recent Assigned Matches',
           subtitle: stats.recentMatches.isEmpty
               ? 'No assigned matches yet'
-              : '${stats.assignedMatchesCount} total assigned match(es)',
+              : 'Latest ${stats.recentMatches.length} assigned match(es)',
           trailing: TextButton(
             onPressed: () => context.go(UserRoutePaths.teacherMatches),
-            child: const Text('View All'),
+            child: const Text('View Matches'),
           ),
           child: stats.recentMatches.isEmpty
               ? const AppEmptyState(
                   icon: Icons.handshake_outlined,
                   title: 'No Matches Yet',
                   message:
-                      'Assigned tutor-parent matches will appear here ready for Razorpay contact unlock.',
+                      'Matches assigned by coordinators appear here when ready for review or contact unlock.',
                 )
               : Column(
                   children: [
                     for (final match in stats.recentMatches) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          match.studentGrade?.trim().isNotEmpty == true
-                              ? 'Grade ${match.studentGrade}'
-                              : 'Tuition Match',
-                          style: AppTypography.titleSmall,
-                        ),
-                        subtitle: Text(
-                          match.subjects.isNotEmpty
-                              ? match.subjects.join(', ')
-                              : 'Assigned match',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: themeExt.textSecondary,
-                          ),
-                        ),
+                      AppMenuTile(
+                        icon: match.isUnlocked
+                            ? Icons.lock_open_outlined
+                            : Icons.lock_outline,
+                        accentColor: match.isUnlocked
+                            ? themeExt.success
+                            : themeExt.warning,
+                        title: match.studentGrade?.trim().isNotEmpty == true
+                            ? 'Grade ${match.studentGrade!}${match.board != null ? ' · ${match.board}' : ''}'
+                            : 'Assigned Match',
+                        subtitle: match.subjects.isNotEmpty
+                            ? match.subjects.join(', ')
+                            : 'Status: ${match.status}',
                         trailing: AppBadge(
                           label: match.isUnlocked ? 'Unlocked' : match.status,
                           variant: match.isUnlocked
@@ -292,46 +328,6 @@ class _DashboardStatsBody extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final themeExt = context.appTheme;
-    return AppCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: AppColors.primary, size: 22),
-          const SizedBox(height: AppSpacing.sm),
-          Text(value, style: AppTypography.headlineSmall),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(label, style: AppTypography.labelLarge),
-          Text(
-            subtitle,
-            style: AppTypography.bodySmall.copyWith(
-              color: themeExt.textSecondary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

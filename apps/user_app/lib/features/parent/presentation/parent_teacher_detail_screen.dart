@@ -84,17 +84,22 @@ class _TeacherProfileBody extends StatelessWidget {
               'Teacher phone number and email are never exposed during discovery.',
         ),
         const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          elevated: true,
+        AppHeroBanner(
+          eyebrow: 'Verified Educator',
           title: listing.fullName,
           subtitle: listing.headline?.trim().isNotEmpty == true
               ? listing.headline
               : listing.baseCity,
+          leading: AppAvatar(
+            label: listing.fullName,
+            size: 52,
+            verified: true,
+          ),
           trailing: const AppBadge(
             label: 'Verified Tutor',
             variant: AppBadgeVariant.success,
           ),
-          child: Column(
+          footer: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _InfoLine(

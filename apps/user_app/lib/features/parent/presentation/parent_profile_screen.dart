@@ -37,15 +37,20 @@ class ParentProfileScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Parent Account',
             title: displayName,
             subtitle: user?.email ?? user?.phone ?? 'Verified account',
+            leading: AppAvatar(
+              label: displayName,
+              size: 52,
+              verified: true,
+            ),
             trailing: const AppBadge(
               label: 'Active',
               variant: AppBadgeVariant.success,
             ),
-            child: Column(
+            footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (user?.phone != null && user!.phone!.trim().isNotEmpty) ...[
@@ -55,7 +60,7 @@ class ParentProfileScreen extends ConsumerWidget {
                       color: themeExt.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: AppSpacing.xxs),
                 ],
                 Text(
                   'Roles: ${user?.userAppRoles.map((r) => r.name).join(', ') ?? 'parent'}',
@@ -225,43 +230,43 @@ class ParentProfileScreen extends ConsumerWidget {
                 'Notifications, reviews, support tickets, settings, and legal',
             child: Column(
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: const Text('Notifications'),
-                  trailing: const Icon(Icons.chevron_right),
+                AppMenuTile(
+                  icon: Icons.notifications_outlined,
+                  accentColor: context.appTheme.warning,
+                  title: 'Notifications',
+                  subtitle: 'Match updates & platform alerts',
                   onTap: () => context.push(UserRoutePaths.parentNotifications),
                 ),
                 const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.star_outline),
-                  title: const Text('Reviews & Moderation'),
-                  trailing: const Icon(Icons.chevron_right),
+                AppMenuTile(
+                  icon: Icons.star_outline,
+                  accentColor: AppColors.accent,
+                  title: 'Reviews & Moderation',
+                  subtitle: 'Published tutor feedback & submissions',
                   onTap: () => context.push(UserRoutePaths.parentReviews),
                 ),
                 const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.support_agent_outlined),
-                  title: const Text('Help & Support'),
-                  trailing: const Icon(Icons.chevron_right),
+                AppMenuTile(
+                  icon: Icons.support_agent_outlined,
+                  accentColor: context.appTheme.info,
+                  title: 'Help & Support',
+                  subtitle: 'Raise & track support tickets',
                   onTap: () => context.push(UserRoutePaths.parentSupport),
                 ),
                 const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.settings_outlined),
-                  title: const Text('App Settings'),
-                  trailing: const Icon(Icons.chevron_right),
+                AppMenuTile(
+                  icon: Icons.settings_outlined,
+                  accentColor: context.appTheme.textSecondary,
+                  title: 'App Settings',
+                  subtitle: 'Appearance, role switcher & account',
                   onTap: () => context.push(UserRoutePaths.parentSettings),
                 ),
                 const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Privacy Policy & Terms'),
-                  trailing: const Icon(Icons.chevron_right),
+                AppMenuTile(
+                  icon: Icons.privacy_tip_outlined,
+                  accentColor: context.appTheme.success,
+                  title: 'Privacy Policy & Terms',
+                  subtitle: 'Data protection & usage guidelines',
                   onTap: () => context.push(UserRoutePaths.parentPrivacy),
                 ),
               ],

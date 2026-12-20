@@ -53,63 +53,144 @@ class AuthCenteredCardScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showAppBar = appBarTitle != null || appBarActions.isNotEmpty;
+    final themeExt = context.appTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: showAppBar
           ? AppBar(
               title: appBarTitle != null
-                  ? Text(appBarTitle!, style: AppTypography.titleLarge)
+                  ? Text(
+                      appBarTitle!,
+                      style: AppTypography.titleLarge.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
                   : null,
               actions: appBarActions,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(height: 1, color: themeExt.divider),
+              ),
             )
           : null,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: ResponsiveContainer(
-              maxWidth: maxWidth,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showBrandHeader) ...[
-                    const Center(
-                      child: AppBrandMark(
-                        subtitle: 'Verified Home Tuition Matching',
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? [
+                    AppColors.darkBackground,
+                    AppColors.darkSurface,
+                  ]
+                : [
+                    AppColors.surface,
+                    AppColors.background,
+                  ],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+              child: ResponsiveContainer(
+                maxWidth: maxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showBrandHeader) ...[
+                      const Center(
+                        child: AppBrandMark(
+                          subtitle: 'Verified Home Tuition Matching',
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                    ],
+                    if (leadingBackAction != null) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: AppOutlinedButton(
+                          label: 'Back',
+                          icon: Icons.arrow_back_outlined,
+                          onPressed: leadingBackAction,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    AppCard(
+                      elevated: true,
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      title: title,
+                      subtitle: subtitle,
+                      trailing: badgeLabel != null
+                          ? AppBadge(
+                              label: badgeLabel!,
+                              variant: badgeVariant,
+                            )
+                          : null,
+                      child: child,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Center(
+                      child: Wrap(
+                        spacing: AppSpacing.md,
+                        runSpacing: AppSpacing.xs,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          _TrustChip(
+                            icon: Icons.verified_user_outlined,
+                            label: 'Verified Tutors',
+                            color: themeExt.textSecondary,
+                          ),
+                          _TrustChip(
+                            icon: Icons.lock_outline,
+                            label: 'Privacy Protected',
+                            color: themeExt.textSecondary,
+                          ),
+                          _TrustChip(
+                            icon: Icons.shield_outlined,
+                            label: 'Secure Payments',
+                            color: themeExt.textSecondary,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
                   ],
-                  if (leadingBackAction != null) ...[
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: AppOutlinedButton(
-                        label: 'Back',
-                        icon: Icons.arrow_back_outlined,
-                        onPressed: leadingBackAction,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  AppCard(
-                    elevated: true,
-                    title: title,
-                    subtitle: subtitle,
-                    trailing: badgeLabel != null
-                        ? AppBadge(
-                            label: badgeLabel!,
-                            variant: badgeVariant,
-                          )
-                        : null,
-                    child: child,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TrustChip extends StatelessWidget {
+  const _TrustChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(color: color),
+        ),
+      ],
     );
   }
 }
