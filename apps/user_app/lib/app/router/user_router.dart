@@ -47,6 +47,9 @@ import '../../features/parent/presentation/parent_saved_tutors_screen.dart';
 import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
 import '../../features/parent/presentation/parent_tuition_ops_screens.dart';
 import '../../features/parent/presentation/payment_success_screen.dart';
+import '../../features/parent_extras/presentation/parent_info_feedback_screens.dart';
+import '../../features/parent_extras/presentation/parent_preference_security_screens.dart';
+import '../../features/parent_extras/presentation/parent_referral_screens.dart';
 import '../../features/settings/presentation/app_settings_screen.dart';
 import '../../features/settings/presentation/legal_document_screen.dart';
 import '../../features/teacher/presentation/teacher_availability_screen.dart';
@@ -145,6 +148,31 @@ abstract final class UserRoutePaths {
 
   /// Parent Help & Support hub (Phase 3J).
   static const String parentHelpSupport = '/parent/help-support';
+
+  /// Parent Refer & Earn screen (Phase 3H 8-screen batch).
+  static const String parentReferrals = '/parent/referrals';
+
+  /// Parent Referral History screen (Phase 3H 8-screen batch).
+  static const String parentReferralHistory = '/parent/referrals/history';
+
+  /// Parent About Home Tutorly screen (Phase 3H 8-screen batch).
+  static const String parentAbout = '/parent/about';
+
+  /// Parent App Feedback screen (Phase 3H 8-screen batch).
+  static const String parentFeedback = '/parent/feedback';
+
+  /// Parent App Update screen (Phase 3H 8-screen batch).
+  static const String parentAppUpdate = '/parent/app-update';
+
+  /// Parent Notification Settings screen (Phase 3H 8-screen batch).
+  static const String parentNotificationSettings =
+      '/parent/notification-settings';
+
+  /// Parent Language Settings screen (Phase 3H 8-screen batch).
+  static const String parentLanguageSettings = '/parent/language-settings';
+
+  /// Parent Security Settings screen (Phase 3H 8-screen batch).
+  static const String parentSecuritySettings = '/parent/security-settings';
 
   /// Approved teacher public profile route template.
   static const String parentTeacherDetail = '/parent/find-teachers/:teacherId';
@@ -612,6 +640,38 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentHelpSupport,
         builder: (context, state) => const ParentHelpSupportScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentReferrals,
+        builder: (context, state) => const ParentReferAndEarnScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentReferralHistory,
+        builder: (context, state) => const ParentReferralHistoryScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentAbout,
+        builder: (context, state) => const ParentAboutScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentFeedback,
+        builder: (context, state) => const ParentAppFeedbackScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentAppUpdate,
+        builder: (context, state) => const ParentAppUpdateScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentNotificationSettings,
+        builder: (context, state) => const ParentNotificationSettingsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentLanguageSettings,
+        builder: (context, state) => const ParentLanguageSettingsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentSecuritySettings,
+        builder: (context, state) => const ParentSecuritySettingsScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.parentTeacherDetail,
