@@ -194,9 +194,13 @@ class _MatchSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeExt = context.appTheme;
-    final gradeTitle = match.studentGrade?.trim().isNotEmpty == true
-        ? 'Grade ${match.studentGrade!}'
-        : 'Tuition Requirement Match';
+    final rawGrade = match.studentGrade?.trim() ?? '';
+    final gradeTitle = rawGrade.isEmpty
+        ? 'Tuition Requirement Match'
+        : rawGrade.toLowerCase().startsWith('class') ||
+                rawGrade.toLowerCase().startsWith('grade')
+            ? rawGrade
+            : 'Grade $rawGrade';
 
     return AppCard(
       title: gradeTitle,
@@ -204,7 +208,7 @@ class _MatchSummaryCard extends StatelessWidget {
           ? 'Board: ${match.board!}'
           : 'Match ID: ${match.matchId}',
       trailing: AppBadge(
-        label: match.isUnlocked ? 'Unlocked' : match.status,
+        label: match.isUnlocked ? 'Unlocked' : _humanizeStatus(match.status),
         variant:
             match.isUnlocked ? AppBadgeVariant.success : AppBadgeVariant.info,
       ),
@@ -560,4 +564,12 @@ class _OrderInfoBox extends StatelessWidget {
       ),
     );
   }
+}
+
+String _humanizeStatus(String raw) {
+  return raw
+      .split('_')
+      .where((part) => part.isNotEmpty)
+      .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+      .join(' ');
 }

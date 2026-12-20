@@ -129,7 +129,7 @@ class ParentProfileScreen extends ConsumerWidget {
                   ),
             data: (bundle) => AppCard(
               title: 'Guardian & Learning Preferences',
-              subtitle: 'Stored in parent_profiles & parent_preferences',
+              subtitle: 'Your guardian details and learning preferences',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

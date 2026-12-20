@@ -82,11 +82,19 @@ class _ParentFindTeachersScreenState
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
+          AppHeroBanner(
+            eyebrow: 'Tutor Discovery',
             title: 'Discover Approved Tutors',
             subtitle:
                 'Search verified teachers by subject, class level, or city. Direct contact stays hidden until match unlock.',
-            child: Column(
+            leading: AppAvatar(
+              label: 'FT',
+              icon: Icons.person_search_outlined,
+              size: 48,
+              backgroundColor: themeExt.brandSurface,
+              foregroundColor: AppColors.primary,
+            ),
+            footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 LayoutBuilder(
@@ -273,41 +281,107 @@ class _TeacherListingCard extends StatelessWidget {
             ? '${teacher.baseCity} · ${teacher.serviceRadiusKm} km radius'
             : '${teacher.serviceRadiusKm} km service radius';
 
+    final themeExt = context.appTheme;
     return AppCard(
       elevated: true,
-      title: teacher.fullName,
-      subtitle: teacher.headline?.trim().isNotEmpty == true
-          ? teacher.headline
-          : locationText,
-      trailing: AppBadge(
-        label: teacher.isAcceptingStudents ? 'Approved Tutor' : 'Paused',
-        variant: teacher.isAcceptingStudents
-            ? AppBadgeVariant.success
-            : AppBadgeVariant.warning,
-      ),
       onTap: onViewProfile,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            locationText,
-            style: AppTypography.bodySmall.copyWith(color: textSecondary),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppAvatar(
+                label: teacher.fullName,
+                size: 48,
+                verified: teacher.isAcceptingStudents,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      teacher.fullName,
+                      style: AppTypography.titleMedium.copyWith(
+                        color: themeExt.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      teacher.headline?.trim().isNotEmpty == true
+                          ? teacher.headline!
+                          : locationText,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              AppBadge(
+                label:
+                    teacher.isAcceptingStudents ? 'Approved Tutor' : 'Paused',
+                variant: teacher.isAcceptingStudents
+                    ? AppBadgeVariant.success
+                    : AppBadgeVariant.warning,
+              ),
+            ],
           ),
-          if (teacher.hourlyRateMin != null ||
-              teacher.hourlyRateMax != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Rate: ${_formatRateRange(teacher.hourlyRateMin, teacher.hourlyRateMax)} / hr',
-              style: AppTypography.labelMedium,
-            ),
-          ],
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 15,
+                    color: textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    locationText,
+                    style:
+                        AppTypography.bodySmall.copyWith(color: textSecondary),
+                  ),
+                ],
+              ),
+              if (teacher.hourlyRateMin != null ||
+                  teacher.hourlyRateMax != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.currency_rupee,
+                      size: 15,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Rate: ${_formatRateRange(teacher.hourlyRateMin, teacher.hourlyRateMax)} / hr',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: themeExt.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
           if (teacher.bio != null && teacher.bio!.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
               teacher.bio!.trim(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodyMedium,
+              style: AppTypography.bodyMedium.copyWith(
+                color: themeExt.textSecondary,
+              ),
             ),
           ],
           if (teacher.subjects.isNotEmpty) ...[

@@ -468,7 +468,7 @@ class _TeacherOnboardingWizardScreenState
 
     return AppCard(
       title: 'Personal Details, Bio & Hourly Rate',
-      subtitle: 'Step 1 of 6 · Persisted to profiles & teacher_profiles',
+      subtitle: 'Step 1 of 6 · Your public educator profile details',
       child: Form(
         key: _personalFormKey,
         child: Column(

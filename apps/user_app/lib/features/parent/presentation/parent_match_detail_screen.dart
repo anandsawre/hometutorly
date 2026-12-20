@@ -134,7 +134,7 @@ class _MatchDetailBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         AppCard(
           title: 'Match Status History',
-          subtitle: 'Immutable audit timeline (`match_status_history`)',
+          subtitle: 'Immutable status audit timeline',
           child: match.history.isEmpty
               ? Text(
                   'No status history transitions recorded yet.',
@@ -178,7 +178,7 @@ class _MatchDetailBody extends StatelessWidget {
                                 if (entry.createdAt != null) ...[
                                   const SizedBox(height: AppSpacing.xxs),
                                   Text(
-                                    entry.createdAt!.toIso8601String(),
+                                    _formatHistoryTimestamp(entry.createdAt!),
                                     style: AppTypography.labelSmall.copyWith(
                                       color: themeExt.textTertiary,
                                     ),
@@ -241,6 +241,29 @@ String _formatMatchStatus(String status) {
     'completed' => 'Completed',
     _ => status,
   };
+}
+
+String _formatHistoryTimestamp(DateTime timestamp) {
+  const months = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final local = timestamp.toLocal();
+  final day = local.day.toString().padLeft(2, '0');
+  final month = months[local.month - 1];
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '$day $month ${local.year}, $hour:$minute';
 }
 
 AppBadgeVariant _matchStatusVariant(String status) {

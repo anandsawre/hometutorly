@@ -22,7 +22,7 @@ const List<AppNavDestination> parentNavDestinations = <AppNavDestination>[
     routePath: UserRoutePaths.parentFindTeachers,
   ),
   AppNavDestination(
-    label: 'My Requirements',
+    label: 'Requests',
     icon: Icons.assignment_outlined,
     selectedIcon: Icons.assignment,
     routePath: UserRoutePaths.parentRequirements,

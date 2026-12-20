@@ -35,31 +35,52 @@ class _ParentRequirementsScreenState
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
+          AppHeroBanner(
+            eyebrow: 'Learning Requests',
             title: 'Tuition Requirements',
             subtitle:
                 'Post student learning needs so verified tutors can be matched.',
-            trailing: PrimaryButton(
-              label: 'New Requirement',
-              icon: Icons.add_circle_outline,
-              onPressed: () =>
-                  context.push(UserRoutePaths.parentRequirementNew),
+            leading: AppAvatar(
+              label: 'TR',
+              icon: Icons.assignment_outlined,
+              size: 46,
+              backgroundColor: themeExt.brandSurface,
+              foregroundColor: AppColors.primary,
             ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FilterChip(
-                  label: const Text('All'),
-                  selected: _statusFilter == null,
-                  onSelected: (_) => setState(() => _statusFilter = null),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    PrimaryButton(
+                      label: 'New Requirement',
+                      icon: Icons.add_circle_outline,
+                      onPressed: () =>
+                          context.push(UserRoutePaths.parentRequirementNew),
+                    ),
+                  ],
                 ),
-                for (final status in RequirementStatus.values)
-                  FilterChip(
-                    label: Text(status.displayLabel),
-                    selected: _statusFilter == status,
-                    onSelected: (_) => setState(() => _statusFilter = status),
-                  ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    FilterChip(
+                      label: const Text('All'),
+                      selected: _statusFilter == null,
+                      onSelected: (_) => setState(() => _statusFilter = null),
+                    ),
+                    for (final status in RequirementStatus.values)
+                      FilterChip(
+                        label: Text(status.displayLabel),
+                        selected: _statusFilter == status,
+                        onSelected: (_) =>
+                            setState(() => _statusFilter = status),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

@@ -88,10 +88,20 @@ class _TeacherOpportunitiesScreenState
                 'Open tuition requirements hide Parent names, phones, and street addresses. Platform matching pairs tutors with open needs until C-02 rules are finalized.',
           ),
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
+          AppHeroBanner(
+            eyebrow: 'Tutor Marketplace',
             title: 'Filter Open Tuition Requirements',
-            subtitle: 'Refine opportunities by subject, grade, mode, or budget',
-            child: Column(
+            subtitle:
+                'Refine opportunities by subject, grade, mode, or monthly budget.',
+            accentColor: AppColors.secondary,
+            leading: const AppAvatar(
+              label: 'Opportunities',
+              size: 52,
+              backgroundColor: Color(0xFFDCE8FC),
+              foregroundColor: AppColors.secondary,
+              icon: Icons.explore_rounded,
+            ),
+            footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 LayoutBuilder(
@@ -315,22 +325,57 @@ class _OpportunityCard extends StatelessWidget {
 
     return AppCard(
       elevated: true,
-      title: opportunity.studentGrade,
-      subtitle: subtitleParts.isEmpty ? null : subtitleParts.join(' · '),
-      trailing: opportunity.mode != null
-          ? AppBadge(
-              label: opportunity.mode!,
-              variant: AppBadgeVariant.info,
-            )
-          : const AppBadge(
-              label: 'Open',
-              variant: AppBadgeVariant.success,
-            ),
       onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppAvatar(
+                label: 'Tuition Requirement',
+                size: 46,
+                backgroundColor: Color(0xFFDCE8FC),
+                foregroundColor: AppColors.secondary,
+                icon: Icons.school_rounded,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      opportunity.studentGrade,
+                      style: AppTypography.titleMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitleParts.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitleParts.join(' · '),
+                        style: AppTypography.bodySmall.copyWith(
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              opportunity.mode != null
+                  ? AppBadge(
+                      label: opportunity.mode!,
+                      variant: AppBadgeVariant.info,
+                    )
+                  : const AppBadge(
+                      label: 'Open',
+                      variant: AppBadgeVariant.success,
+                    ),
+            ],
+          ),
           if (opportunity.subjects.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
             Wrap(
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xs,
@@ -342,18 +387,18 @@ class _OpportunityCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
           ],
           if (opportunity.notes != null &&
               opportunity.notes!.trim().isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
             Text(
               opportunity.notes!.trim(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(color: textSecondary),
             ),
-            const SizedBox(height: AppSpacing.md),
           ],
+          const SizedBox(height: AppSpacing.md),
           AppOutlinedButton(
             label: 'View Requirement Details',
             icon: Icons.visibility_outlined,

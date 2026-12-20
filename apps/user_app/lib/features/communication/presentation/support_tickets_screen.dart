@@ -224,10 +224,20 @@ class _SupportTicketsScreenState extends ConsumerState<SupportTicketsScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
-          AppCard(
+          AppHeroBanner(
+            eyebrow: 'Help Center',
             title: 'My Support Tickets',
-            subtitle: 'Filter by lifecycle status',
-            child: Wrap(
+            subtitle:
+                'Filter by lifecycle status or open a new support request',
+            accentColor: AppColors.secondary,
+            leading: AppAvatar(
+              label: 'HS',
+              icon: Icons.support_agent_outlined,
+              size: 46,
+              backgroundColor: themeExt.infoSurface,
+              foregroundColor: AppColors.secondary,
+            ),
+            footer: Wrap(
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xs,
               children: [

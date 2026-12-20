@@ -680,7 +680,7 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('My Requirements'));
+        await tester.tap(find.text('Requests'));
         await tester.pumpAndSettle();
         expect(find.text('Class 10'), findsOneWidget);
         expect(find.text('Class 8'), findsOneWidget);

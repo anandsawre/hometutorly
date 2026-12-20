@@ -80,10 +80,18 @@ class _TeacherPaymentHistoryScreenState
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          AppCard(
+          AppHeroBanner(
+            eyebrow: 'Transaction Ledger',
             title: 'Search & Filter Transactions',
             subtitle: '${historyState.totalCount} matching record(s) found',
-            child: Column(
+            leading: AppAvatar(
+              label: 'PH',
+              icon: Icons.receipt_long_outlined,
+              size: 46,
+              backgroundColor: context.appTheme.brandSurface,
+              foregroundColor: AppColors.primary,
+            ),
+            footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppTextField(

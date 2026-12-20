@@ -131,21 +131,28 @@ class _TeacherAvailabilityScreenState
             data: (full) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppCard(
+                AppHeroBanner(
+                  eyebrow: 'Teaching Schedule',
                   title: 'Service Area Summary',
                   subtitle:
-                      'Configured in your Teacher Profile (`teacher_profiles`)',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                      'Base city and travel radius configured in your Teacher Profile.',
+                  leading: const AppAvatar(
+                    label: 'Service Area',
+                    size: 52,
+                    icon: Icons.location_on_rounded,
+                  ),
+                  footer: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
-                      Text(
-                        'Base City: ${full.profile.baseCity?.trim().isNotEmpty == true ? full.profile.baseCity : 'Not set'}',
-                        style: AppTypography.bodyMedium,
+                      AppBadge(
+                        label:
+                            'Base City: ${full.profile.baseCity?.trim().isNotEmpty == true ? full.profile.baseCity : 'Not set'}',
+                        variant: AppBadgeVariant.info,
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Travel Radius: ${full.profile.serviceRadiusKm} km',
-                        style: AppTypography.bodyMedium,
+                      AppBadge(
+                        label: 'Radius: ${full.profile.serviceRadiusKm} km',
+                        variant: AppBadgeVariant.success,
                       ),
                     ],
                   ),
@@ -237,25 +244,75 @@ class _TeacherAvailabilityScreenState
                       : Column(
                           children: [
                             for (final slot in full.availability) ...[
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(Icons.access_time_outlined),
-                                title: Text(
-                                  slot.dayLabel,
-                                  style: AppTypography.titleSmall,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm,
                                 ),
-                                subtitle: Text(
-                                  '${slot.startTime} – ${slot.endTime}',
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLowest,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.md),
+                                  border: Border.all(
+                                    color: context.appTheme.border,
+                                  ),
                                 ),
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: _isBusy
-                                      ? null
-                                      : () => _deleteSlot(slot.id),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFF0F5),
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.sm,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.schedule_rounded,
+                                        color: AppColors.primary,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            slot.dayLabel,
+                                            style: AppTypography.titleSmall
+                                                .copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${slot.startTime} – ${slot.endTime}',
+                                            style: AppTypography.bodySmall
+                                                .copyWith(
+                                              color: context
+                                                  .appTheme.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Remove slot',
+                                      icon: const Icon(Icons.delete_outline),
+                                      onPressed: _isBusy
+                                          ? null
+                                          : () => _deleteSlot(slot.id),
+                                    ),
+                                  ],
                                 ),
                               ),
                               if (slot != full.availability.last)
-                                const Divider(),
+                                const SizedBox(height: AppSpacing.sm),
                             ],
                           ],
                         ),

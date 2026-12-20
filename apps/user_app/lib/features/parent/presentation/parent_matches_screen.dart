@@ -119,36 +119,100 @@ class _MatchSummaryCard extends StatelessWidget {
         ? match.requirementGrade!
         : 'Tuition Requirement';
 
+    final themeExt = context.appTheme;
     return AppCard(
       elevated: true,
-      title: teacherName,
-      subtitle: match.requirementSubjects.isNotEmpty
-          ? '$requirementLabel · ${match.requirementSubjects.join(', ')}'
-          : requirementLabel,
-      trailing: AppBadge(
-        label: _formatMatchStatus(match.status),
-        variant: _matchStatusVariant(match.status),
-      ),
       onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (match.teacherSummary?.baseCity != null &&
-              match.teacherSummary!.baseCity!.isNotEmpty) ...[
-            Text(
-              'Base City: ${match.teacherSummary!.baseCity}',
-              style: AppTypography.bodySmall.copyWith(color: textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-          ],
-          if (match.matchScore != null) ...[
-            Text(
-              'Match Score: ${match.matchScore!.toStringAsFixed(1)}',
-              style: AppTypography.bodySmall.copyWith(color: textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-          ],
-          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppAvatar(
+                label: teacherName,
+                size: 46,
+                backgroundColor: themeExt.infoSurface,
+                foregroundColor: AppColors.secondary,
+                verified: match.status == 'active' ||
+                    match.status == 'contact_unlocked',
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      teacherName,
+                      style: AppTypography.titleMedium.copyWith(
+                        color: themeExt.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      match.requirementSubjects.isNotEmpty
+                          ? '$requirementLabel · ${match.requirementSubjects.join(', ')}'
+                          : requirementLabel,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              AppBadge(
+                label: _formatMatchStatus(match.status),
+                variant: _matchStatusVariant(match.status),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            children: [
+              if (match.teacherSummary?.baseCity != null &&
+                  match.teacherSummary!.baseCity!.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: textSecondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Base City: ${match.teacherSummary!.baseCity}',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              if (match.matchScore != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome_outlined,
+                      size: 15,
+                      color: AppColors.accent,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Match Score: ${match.matchScore!.toStringAsFixed(1)}',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
           AppOutlinedButton(
             label: 'View Match & Status History',
             icon: Icons.timeline_outlined,

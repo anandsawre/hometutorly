@@ -156,18 +156,24 @@ class _ConversationChatScreenState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (summary != null) ...[
-          AppCard(
-            elevated: true,
+          AppHeroBanner(
+            eyebrow: 'Private Conversation',
             title: summary.participantLabel,
             subtitle: summary.requirementLabel ??
                 (summary.matchStatus != null
                     ? 'Match Status: ${summary.matchStatus}'
                     : 'Platform Conversation'),
+            leading: AppAvatar(
+              label: summary.participantLabel,
+              size: 46,
+              verified: summary.matchStatus == 'contact_unlocked' ||
+                  summary.matchStatus == 'active',
+            ),
             trailing: const AppBadge(
               label: 'Participant Only',
               variant: AppBadgeVariant.info,
             ),
-            child: Text(
+            footer: Text(
               'Messages are append-only under platform RLS. Personal phone and residential details remain withheld outside authorized unlock flows.',
               style: AppTypography.bodySmall.copyWith(
                 color: themeExt.textSecondary,
@@ -274,7 +280,13 @@ class _ChatMessageBubble extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
             color: backgroundColor,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(AppRadius.lg),
+              topRight: const Radius.circular(AppRadius.lg),
+              bottomLeft: Radius.circular(isMine ? AppRadius.lg : AppRadius.xs),
+              bottomRight:
+                  Radius.circular(isMine ? AppRadius.xs : AppRadius.lg),
+            ),
             border: Border.all(
               color: deliveryState == MessageDeliveryState.failed
                   ? themeExt.error

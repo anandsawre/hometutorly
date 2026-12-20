@@ -191,18 +191,26 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          elevated: true,
+        AppHeroBanner(
+          eyebrow: 'Verified Feedback',
           title: avg != null
               ? '${avg.toStringAsFixed(1)} / 5.0 Published Rating'
               : 'No Published Ratings Yet',
           subtitle:
               '${overview.publishedReviews.length} published · ${overview.mySubmittedReviews.length} submitted by you · ${overview.eligibleMatches.length} eligible match(es)',
+          accentColor: AppColors.accent,
+          leading: AppAvatar(
+            label: 'RV',
+            icon: Icons.star_rounded,
+            size: 48,
+            backgroundColor: themeExt.warningSurface,
+            foregroundColor: AppColors.accent,
+          ),
           trailing: const AppBadge(
             label: 'C-05 Guarded',
             variant: AppBadgeVariant.info,
           ),
-          child: Wrap(
+          footer: Wrap(
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [

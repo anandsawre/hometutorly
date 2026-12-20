@@ -136,7 +136,7 @@ const List<({String heading, String body})> _privacySections = [
   (
     heading: '3. Private Verification Documents & Storage',
     body:
-        'Profile avatars, teacher identity documents, qualification certificates, and support attachments are stored in private buckets (`profile-avatars`, `teacher-documents`, `qualification-certificates`, `support-attachments`) accessible strictly through owner-scoped policies and authorized short-lived signed URLs.',
+        'Profile avatars, teacher identity documents, qualification certificates, and support attachments are stored in private buckets (profile-avatars, teacher-documents, qualification-certificates, support-attachments) accessible strictly through owner-scoped policies and authorized short-lived signed URLs.',
   ),
   (
     heading: '4. Payment & Webhook Data Safety',

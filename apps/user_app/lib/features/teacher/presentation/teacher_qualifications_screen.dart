@@ -96,7 +96,7 @@ class _TeacherQualificationsScreenState
     final themeExt = context.appTheme;
 
     return UserShellScaffold(
-      title: 'Education & Qualifications',
+      title: 'Qualifications',
       roleLabel: 'Teacher',
       activeRoutePath: UserRoutePaths.teacherProfile,
       body: Column(

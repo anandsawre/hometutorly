@@ -323,8 +323,7 @@ class _ParentRequirementWizardScreenState
       }
     });
 
-    final title =
-        _isEditing ? 'Edit Tuition Requirement' : 'Create Tuition Requirement';
+    final title = _isEditing ? 'Edit Requirement' : 'New Requirement';
 
     return UserShellScaffold(
       title: title,
