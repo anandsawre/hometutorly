@@ -162,12 +162,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Home Tutorly'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Tutorly'), findsOneWidget);
       expect(find.text('Sign In with Email'), findsOneWidget);
       expect(find.text('Continue as Parent'), findsNothing);
       expect(find.text('Continue as Teacher'), findsNothing);
 
-      final theme = Theme.of(tester.element(find.text('Home Tutorly')));
+      final theme = Theme.of(tester.element(find.text('Sign In with Email')));
       expect(
         theme.textTheme.bodyMedium?.fontFamily,
         contains(AppTypography.fontFamily),

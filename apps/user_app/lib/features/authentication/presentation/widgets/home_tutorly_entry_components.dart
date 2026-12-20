@@ -801,33 +801,38 @@ class EntryPillButton extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.full),
           onTap: onPressed,
-          child: Container(
-            height: 54,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: AppTypography.titleMedium.copyWith(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.1,
-                  ),
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppTypography.titleMedium.copyWith(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    if (trailingIcon != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      Icon(
+                        trailingIcon,
+                        color: Colors.white,
+                        size: 21,
+                      ),
+                    ],
+                  ],
                 ),
-                if (trailingIcon != null) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    trailingIcon,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
         ),
       ),
     );

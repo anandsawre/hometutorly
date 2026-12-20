@@ -30,11 +30,13 @@ import '../../features/parent/presentation/parent_home_screen.dart';
 import '../../features/parent/presentation/parent_match_detail_screen.dart';
 import '../../features/parent/presentation/parent_matches_screen.dart';
 import '../../features/parent/presentation/parent_notifications_screen.dart';
+import '../../features/parent/presentation/parent_payment_screen.dart';
 import '../../features/parent/presentation/parent_profile_screen.dart';
 import '../../features/parent/presentation/parent_requirement_detail_screen.dart';
 import '../../features/parent/presentation/parent_requirement_wizard_screen.dart';
 import '../../features/parent/presentation/parent_requirements_screen.dart';
 import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
+import '../../features/parent/presentation/payment_success_screen.dart';
 import '../../features/settings/presentation/app_settings_screen.dart';
 import '../../features/settings/presentation/legal_document_screen.dart';
 import '../../features/teacher/presentation/teacher_availability_screen.dart';
@@ -81,6 +83,12 @@ abstract final class UserRoutePaths {
 
   /// Parent notifications route.
   static const String parentNotifications = '/parent/notifications';
+
+  /// Parent secure checkout route (fail-closed, zero hardcoded fees).
+  static const String parentPayment = '/parent/payment';
+
+  /// Parent backend-verified payment success route.
+  static const String parentPaymentSuccess = '/parent/payment/success';
 
   /// Parent tutor discovery tab.
   static const String parentFindTeachers = '/parent/find-teachers';
@@ -477,6 +485,18 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentNotifications,
         builder: (context, state) => const ParentNotificationsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentPayment,
+        builder: (context, state) => const ParentPaymentScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentPaymentSuccess,
+        builder: (context, state) => PaymentSuccessScreen(
+          record: state.extra is VerifiedPaymentRecord
+              ? state.extra! as VerifiedPaymentRecord
+              : null,
+        ),
       ),
       GoRoute(
         path: UserRoutePaths.parentFindTeachers,
