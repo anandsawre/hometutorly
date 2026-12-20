@@ -95,6 +95,14 @@ Future<void> _precacheEntryAssets(
       context,
     );
     await precacheImage(
+      const AssetImage('assets/images/onboarding_1_hero.png'),
+      context,
+    );
+    await precacheImage(
+      const AssetImage('assets/images/onboarding_2_hero.png'),
+      context,
+    );
+    await precacheImage(
       const AssetImage('assets/images/mother_daughter_laptop.jpg'),
       context,
     );

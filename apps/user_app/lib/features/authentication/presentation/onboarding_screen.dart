@@ -191,45 +191,30 @@ class _OnboardingPageOne extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxHeight < 590;
-        final imageHeight = (constraints.maxHeight * 0.56).clamp(245.0, 390.0);
+        final imageHeight = (constraints.maxHeight * 0.50).clamp(220.0, 340.0);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                // Photo framed over soft pink organic blob.
+                // User-provided transparent hero illustration with built-in pink blob.
                 SizedBox(
                   height: imageHeight,
                   width: double.infinity,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        right: -28,
-                        top: 8,
-                        width: imageHeight * 0.92,
-                        height: imageHeight * 0.92,
-                        child: const OrganicBlobShape(
-                          color: Color(0xFFFFDEEB),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: PhotoBottomFadeMask(
-                          topFade: true,
-                          bottomFadeHeight: 0.20,
-                          child: Image.asset(
-                            'assets/images/parent_child_studying.jpg',
-                            fit: BoxFit.cover,
-                            alignment: const Alignment(0, 0.45),
-                            semanticLabel:
-                                'Indian mother and child studying together',
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
+                    child: Image.asset(
+                      'assets/images/onboarding_1_hero.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                      semanticLabel:
+                          'Indian mother and child studying together',
+                    ),
                   ),
                 ),
                 Padding(
@@ -307,52 +292,30 @@ class _OnboardingPageTwo extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxHeight < 590;
-        final imageHeight = (constraints.maxHeight * 0.53).clamp(235.0, 370.0);
+        final imageHeight = (constraints.maxHeight * 0.50).clamp(220.0, 340.0);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                // Laptop learning photo with floating shield badge.
+                // User-provided transparent hero illustration with built-in blob & shield.
                 SizedBox(
                   height: imageHeight,
                   width: double.infinity,
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: -24,
-                        top: 4,
-                        width: imageHeight * 1.1,
-                        height: imageHeight * 0.92,
-                        child: const OrganicBlobShape(
-                          color: Color(0xFFFFE7F1),
-                          mirror: true,
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: PhotoBottomFadeMask(
-                          topFade: true,
-                          bottomFadeHeight: 0.24,
-                          child: Image.asset(
-                            'assets/images/mother_daughter_laptop.jpg',
-                            fit: BoxFit.cover,
-                            alignment: const Alignment(-0.22, 0.35),
-                            semanticLabel:
-                                'Mother and daughter smiling while learning on a laptop',
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: AppSpacing.md,
-                        top: imageHeight * 0.28,
-                        child: SafetyShieldBadge(
-                          size: isCompact ? 62 : 76,
-                        ),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
+                    child: Image.asset(
+                      'assets/images/onboarding_2_hero.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                      semanticLabel:
+                          'Mother and daughter smiling while learning on a laptop',
+                    ),
                   ),
                 ),
                 Padding(

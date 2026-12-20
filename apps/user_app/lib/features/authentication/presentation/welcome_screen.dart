@@ -139,16 +139,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ),
                             _RoleChoiceCard(
                               title: 'Parent',
-                              imageAsset:
-                                  'assets/images/parent_child_studying.jpg',
+                              imageAsset: 'assets/images/onboarding_1_hero.png',
                               imageSemanticLabel:
                                   'Mother helping her child study',
                               icon: Icons.groups_rounded,
                               iconBg: AppColors.surface,
                               accentColor: AppColors.primary,
                               blobColor: const Color(0xFFFDE0EC),
-                              imageAlignment: const Alignment(-0.08, 0.58),
-                              imageScale: 1.24,
+                              imageAlignment: Alignment.center,
+                              imageScale: 1.08,
+                              showBackgroundBlob: false,
+                              useMultiplyBlend: true,
                               isSelected: _selectedRole == UserRole.parent,
                               features: const [
                                 'Post tuition requirement',
@@ -263,6 +264,7 @@ class _RoleChoiceCard extends StatelessWidget {
     required this.onTap,
     this.useMultiplyBlend = false,
     this.imageScale = 1.0,
+    this.showBackgroundBlob = true,
   });
 
   final String title;
@@ -279,6 +281,7 @@ class _RoleChoiceCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool useMultiplyBlend;
   final double imageScale;
+  final bool showBackgroundBlob;
 
   @override
   Widget build(BuildContext context) {
@@ -341,12 +344,13 @@ class _RoleChoiceCard extends StatelessWidget {
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          Positioned.fill(
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: OrganicBlobShape(color: blobColor),
+                          if (showBackgroundBlob)
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: OrganicBlobShape(color: blobColor),
+                              ),
                             ),
-                          ),
                           Positioned.fill(
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(16),
