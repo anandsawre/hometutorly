@@ -575,7 +575,7 @@ void main() {
         expect(find.text('Sent'), findsOneWidget);
 
         // Blank send rejected cleanly.
-        final sendButton = find.widgetWithText(PrimaryButton, 'Send Message');
+        final sendButton = find.byKey(const Key('chat_send_button'));
         await tester.ensureVisible(sendButton);
         await tester.tap(sendButton);
         await tester.pumpAndSettle();
@@ -586,7 +586,7 @@ void main() {
 
         // Optimistic Sending... state shown while awaiting server ack.
         await tester.enterText(
-          find.widgetWithText(AppTextField, 'Message'),
+          find.byKey(const Key('chat_composer_input')),
           'Sharing updated math syllabus notes.',
         );
         await tester.tap(sendButton);
@@ -618,7 +618,7 @@ void main() {
             code: 'NETWORK_ERROR',
           );
         await tester.enterText(
-          find.widgetWithText(AppTextField, 'Message'),
+          find.byKey(const Key('chat_composer_input')),
           'Retryable message',
         );
         await tester.tap(sendButton);
