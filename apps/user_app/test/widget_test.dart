@@ -155,6 +155,7 @@ void main() {
             currentAppUserProvider.overrideWith(
               () => _TestAppUserNotifier(null),
             ),
+            userInitialRouteProvider.overrideWithValue(SharedRoutePaths.signIn),
           ],
           child: const UserApp(),
         ),
@@ -283,7 +284,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Sign In with Email'), findsOneWidget);
+        expect(
+          find.text('Find Verified Home Tutors\nfor Your Child'),
+          findsOneWidget,
+        );
         expect(find.text('Application Configuration Error'), findsNothing);
       },
     );

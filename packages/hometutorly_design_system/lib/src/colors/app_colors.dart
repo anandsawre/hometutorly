@@ -11,6 +11,21 @@ abstract final class AppColors {
   /// Lighter tint of [primary] for highlights and dark-mode accents.
   static const Color primaryLight = Color(0xFFFF4D8D);
 
+  /// Brand Navy Blue (#102747) used in logo marks and expressive headings.
+  static const Color navy = Color(0xFF102747);
+
+  /// Soft neutral grey surface (#F6F7FA) for onboarding backdrops and dividers.
+  static const Color softGrey = Color(0xFFF6F7FA);
+
+  /// Distinct royal violet accent (#6D28D9) for Teacher role highlights.
+  static const Color teacherAccent = Color(0xFF6D28D9);
+
+  /// Soft lavender tinted surface (#F2ECFE) for Teacher role imagery and icons.
+  static const Color teacherSurface = Color(0xFFF2ECFE);
+
+  /// Neutral inactive indicator dot color (#D7DCE6).
+  static const Color indicatorInactive = Color(0xFFD7DCE6);
+
   /// Secondary brand color: Blue.
   static const Color secondary = Color(0xFF1E64D8);
 

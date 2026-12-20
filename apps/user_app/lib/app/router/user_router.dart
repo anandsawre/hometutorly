@@ -8,6 +8,7 @@ import 'package:hometutorly_routing/hometutorly_routing.dart';
 import '../../features/authentication/presentation/account_blocked_screen.dart';
 import '../../features/authentication/presentation/forgot_password_screen.dart';
 import '../../features/authentication/presentation/onboarding_required_screen.dart';
+import '../../features/authentication/presentation/onboarding_screen.dart';
 import '../../features/authentication/presentation/profile_setup_screen.dart';
 import '../../features/authentication/presentation/register_screen.dart';
 import '../../features/authentication/presentation/role_selection_screen.dart';
@@ -60,8 +61,11 @@ abstract final class UserRoutePaths {
   /// Session bootstrap splash route.
   static const String splash = '/splash';
 
-  /// Welcome & onboarding entry route.
+  /// Welcome & onboarding entry route (Phase 1 Account Role Selection).
   static const String welcome = '/welcome';
+
+  /// Phase 1 swipeable onboarding intro route (Screens 2 & 3).
+  static const String onboardingIntro = '/onboarding-intro';
 
   /// Parent & Teacher registration route.
   static const String register = '/register';
@@ -320,11 +324,22 @@ const Set<String> _unauthenticatedAllowedPaths = <String>{
   SharedRoutePaths.signIn,
   SharedRoutePaths.designSystem,
   UserRoutePaths.splash,
+  UserRoutePaths.onboardingIntro,
   UserRoutePaths.welcome,
   UserRoutePaths.register,
   UserRoutePaths.verifyContact,
   UserRoutePaths.forgotPassword,
 };
+
+/// Tracks whether the unauthenticated onboarding intro was completed or skipped
+/// during the current app session.
+final onboardingIntroCompletedProvider = StateProvider<bool>((ref) => false);
+
+/// Initial route launched by [userRouterProvider]. Defaults to
+/// [UserRoutePaths.splash] for the Phase 1 Splash -> Onboarding -> Role
+/// Selection entry flow while remaining overridable in focused unit tests.
+final userInitialRouteProvider =
+    Provider<String>((ref) => UserRoutePaths.splash);
 
 /// Computes the deterministic fail-closed redirect for the User App router.
 String? resolveUserAppRedirect(
@@ -394,7 +409,7 @@ final userRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
-    initialLocation: SharedRoutePaths.signIn,
+    initialLocation: ref.read(userInitialRouteProvider),
     refreshListenable: refreshNotifier,
     redirect: (context, state) => resolveUserAppRedirect(
       ref.read(currentAppUserProvider),
@@ -413,6 +428,14 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.onboardingIntro,
+        builder: (context, state) {
+          final page =
+              int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 0;
+          return OnboardingIntroScreen(initialPage: page);
+        },
       ),
       GoRoute(
         path: UserRoutePaths.welcome,

@@ -342,6 +342,8 @@ void main() {
             overrides: [
               envConfigProvider.overrideWithValue(_testConfig()),
               authRepositoryProvider.overrideWithValue(repo),
+              userInitialRouteProvider
+                  .overrideWithValue(SharedRoutePaths.signIn),
               teacherFullProfileProvider.overrideWith(
                 (ref) async => _emptyTeacherProfile(),
               ),
@@ -425,6 +427,8 @@ void main() {
             overrides: [
               envConfigProvider.overrideWithValue(_testConfig()),
               authRepositoryProvider.overrideWithValue(repo),
+              userInitialRouteProvider
+                  .overrideWithValue(SharedRoutePaths.signIn),
               parentDashboardProvider.overrideWith(
                 (ref) async => const ParentDashboardSummary(
                   requirementsCount: 0,

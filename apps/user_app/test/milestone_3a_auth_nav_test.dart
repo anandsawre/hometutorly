@@ -255,6 +255,9 @@ void main() {
   group('Milestone 3A Auth & Onboarding Screens', () {
     testWidgets('SplashScreen and WelcomeScreen render cleanly',
         (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -265,13 +268,16 @@ void main() {
           ],
           child: MaterialApp(
             theme: UserTheme.light,
-            home: const SplashScreen(),
+            home: const SplashScreen(autoNavigateDelay: null),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Trusted Home Tuitions Near You'), findsOneWidget);
-      expect(find.text('Get Started'), findsOneWidget);
+      expect(
+        find.text('Find Verified Home Tutors\nfor Your Child'),
+        findsOneWidget,
+      );
+      expect(find.text('Verified\nTutors'), findsOneWidget);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -279,9 +285,11 @@ void main() {
           home: const WelcomeScreen(),
         ),
       );
-      expect(find.text('Welcome to Home Tutorly'), findsOneWidget);
-      expect(find.text('Register as Parent'), findsOneWidget);
-      expect(find.text('Register as Teacher'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Join as a Parent or Teacher'), findsOneWidget);
+      expect(find.text('Parent'), findsOneWidget);
+      expect(find.text('Teacher'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
     });
 
     testWidgets(
@@ -294,6 +302,8 @@ void main() {
             overrides: [
               envConfigProvider.overrideWithValue(_testConfig()),
               currentAppUserProvider.overrideWith(() => notifier),
+              userInitialRouteProvider
+                  .overrideWithValue(SharedRoutePaths.signIn),
             ],
             child: const UserApp(),
           ),
