@@ -111,83 +111,93 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           AppSpacing.lg,
                           AppSpacing.md,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Join as a Parent or Teacher',
-                              textAlign: TextAlign.center,
-                              style: AppTypography.headlineSmall.copyWith(
-                                color: AppColors.navy,
-                                fontSize: isCompact ? 22 : 25,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.4,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight - AppSpacing.xl)
+                                .clamp(0, double.infinity),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Join as a Parent or Teacher',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.headlineSmall.copyWith(
+                                  color: AppColors.navy,
+                                  fontSize: isCompact ? 22 : 25,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.4,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Choose your role to get started',
-                              textAlign: TextAlign.center,
-                              style: AppTypography.bodyMedium.copyWith(
-                                color: const Color(0xFF5B697D),
-                                fontSize: isCompact ? 14 : 15.5,
-                                fontWeight: FontWeight.w500,
+                              const SizedBox(height: 6),
+                              Text(
+                                'Choose your role to get started',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: const Color(0xFF5B697D),
+                                  fontSize: isCompact ? 14 : 15.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                            SizedBox(
-                              height: isCompact ? AppSpacing.md : AppSpacing.lg,
-                            ),
-                            _RoleChoiceCard(
-                              title: 'Parent',
-                              imageAsset: 'assets/images/onboarding_1_hero.png',
-                              imageSemanticLabel:
-                                  'Mother helping her child study',
-                              icon: Icons.groups_rounded,
-                              iconBg: AppColors.surface,
-                              accentColor: AppColors.primary,
-                              blobColor: const Color(0xFFFDE0EC),
-                              imageAlignment: Alignment.center,
-                              imageScale: 1.08,
-                              showBackgroundBlob: false,
-                              useMultiplyBlend: true,
-                              isSelected: _selectedRole == UserRole.parent,
-                              features: const [
-                                'Post tuition requirement',
-                                'Find and connect with tutors',
-                                "Track your child's learning",
-                              ],
-                              isCompact: isCompact,
-                              onTap: () => setState(
-                                () => _selectedRole = UserRole.parent,
+                              SizedBox(
+                                height:
+                                    isCompact ? AppSpacing.md : AppSpacing.lg,
                               ),
-                            ),
-                            SizedBox(
-                              height: isCompact ? AppSpacing.md : AppSpacing.lg,
-                            ),
-                            _RoleChoiceCard(
-                              title: 'Teacher',
-                              imageAsset:
-                                  'assets/images/female_teacher_books.png',
-                              imageSemanticLabel:
-                                  'Smiling female teacher holding books',
-                              icon: Icons.school_rounded,
-                              iconBg: AppColors.teacherSurface,
-                              accentColor: AppColors.teacherAccent,
-                              blobColor: const Color(0xFFEDE6FE),
-                              imageAlignment: const Alignment(0, -0.35),
-                              isSelected: _selectedRole == UserRole.teacher,
-                              features: const [
-                                'Create your tutor profile',
-                                'Get tuition leads nearby',
-                                'Connect with parents',
-                              ],
-                              isCompact: isCompact,
-                              useMultiplyBlend: true,
-                              onTap: () => setState(
-                                () => _selectedRole = UserRole.teacher,
+                              _RoleChoiceCard(
+                                title: 'Parent',
+                                imageAsset:
+                                    'assets/images/onboarding_1_hero.png',
+                                imageSemanticLabel:
+                                    'Mother helping her child study',
+                                icon: Icons.groups_rounded,
+                                iconBg: AppColors.surface,
+                                accentColor: AppColors.primary,
+                                blobColor: const Color(0xFFFDE0EC),
+                                imageAlignment: Alignment.center,
+                                imageScale: 1.08,
+                                showBackgroundBlob: false,
+                                useMultiplyBlend: true,
+                                isSelected: _selectedRole == UserRole.parent,
+                                features: const [
+                                  'Post tuition requirement',
+                                  'Find and connect with tutors',
+                                  "Track your child's learning",
+                                ],
+                                isCompact: isCompact,
+                                onTap: () => setState(
+                                  () => _selectedRole = UserRole.parent,
+                                ),
                               ),
-                            ),
-                          ],
+                              SizedBox(
+                                height:
+                                    isCompact ? AppSpacing.md : AppSpacing.lg,
+                              ),
+                              _RoleChoiceCard(
+                                title: 'Teacher',
+                                imageAsset:
+                                    'assets/images/female_teacher_books.png',
+                                imageSemanticLabel:
+                                    'Smiling female teacher holding books',
+                                icon: Icons.school_rounded,
+                                iconBg: AppColors.teacherSurface,
+                                accentColor: AppColors.teacherAccent,
+                                blobColor: const Color(0xFFEDE6FE),
+                                imageAlignment: const Alignment(0, -0.35),
+                                isSelected: _selectedRole == UserRole.teacher,
+                                features: const [
+                                  'Create your tutor profile',
+                                  'Get tuition leads nearby',
+                                  'Connect with parents',
+                                ],
+                                isCompact: isCompact,
+                                useMultiplyBlend: true,
+                                onTap: () => setState(
+                                  () => _selectedRole = UserRole.teacher,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -199,7 +209,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     AppSpacing.xl,
                     AppSpacing.xs,
                     AppSpacing.xl,
-                    AppSpacing.md,
+                    AppSpacing.xl,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

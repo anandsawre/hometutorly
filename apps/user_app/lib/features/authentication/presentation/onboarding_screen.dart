@@ -155,9 +155,9 @@ class _OnboardingIntroScreenState extends ConsumerState<OnboardingIntroScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xl,
-                    AppSpacing.sm,
+                    AppSpacing.xs,
                     AppSpacing.xl,
-                    AppSpacing.lg,
+                    52,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -191,32 +191,27 @@ class _OnboardingPageOne extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxHeight < 590;
-        final imageHeight = (constraints.maxHeight * 0.50).clamp(220.0, 340.0);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // User-provided transparent hero illustration with built-in pink blob.
-                SizedBox(
-                  height: imageHeight,
-                  width: double.infinity,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                    ),
-                    child: Image.asset(
-                      'assets/images/onboarding_1_hero.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter,
-                      semanticLabel:
-                          'Indian mother and child studying together',
-                    ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                  child: Image.asset(
+                    'assets/images/onboarding_1_hero.png',
+                    width: double.infinity,
+                    fit: BoxFit.fitWidth,
+                    semanticLabel: 'Indian mother and child studying together',
                   ),
                 ),
+                SizedBox(height: isCompact ? AppSpacing.md : AppSpacing.xl),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
@@ -292,14 +287,14 @@ class _OnboardingPageTwo extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxHeight < 590;
-        final imageHeight = (constraints.maxHeight * 0.50).clamp(220.0, 340.0);
+        final imageHeight = (constraints.maxHeight * 0.44).clamp(200.0, 290.0);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // User-provided transparent hero illustration with built-in blob & shield.
                 SizedBox(
@@ -312,12 +307,12 @@ class _OnboardingPageTwo extends StatelessWidget {
                     child: Image.asset(
                       'assets/images/onboarding_2_hero.png',
                       fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter,
                       semanticLabel:
                           'Mother and daughter smiling while learning on a laptop',
                     ),
                   ),
                 ),
+                SizedBox(height: isCompact ? AppSpacing.sm : AppSpacing.lg),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
