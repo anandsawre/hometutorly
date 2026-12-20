@@ -435,8 +435,9 @@ class _TeacherProfileBodyState extends ConsumerState<_TeacherProfileBody> {
               label: const Text('Call'),
             ),
             FilledButton.icon(
-              onPressed: () =>
-                  context.push(UserRoutePaths.parentRequirementNew),
+              onPressed: () => context.push(
+                UserRoutePaths.parentRequestConnectPath(listing.teacherId),
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,

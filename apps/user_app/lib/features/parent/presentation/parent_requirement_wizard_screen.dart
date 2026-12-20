@@ -940,6 +940,46 @@ class _ParentRequirementWizardScreenState
           'Review Tuition Requirement',
           style: AppTypography.titleMedium,
         ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0FDF4),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFBBF7D0)),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.verified_user_rounded,
+                color: Color(0xFF15803D),
+                size: 22,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Free to Post — ₹0 Registration Fee',
+                      style: AppTypography.labelLarge.copyWith(
+                        color: const Color(0xFF15803D),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Parent registration and posting tuition requirements are completely free on Home Tutorly.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: const Color(0xFF334155),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: AppSpacing.md),
         _ReviewItem(
           label: 'Class / Grade',

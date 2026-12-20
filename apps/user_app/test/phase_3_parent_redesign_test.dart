@@ -53,7 +53,6 @@ const _sampleTeachers = <ApprovedTeacherListing>[
     serviceRadiusKm: 8,
     hourlyRateMin: 400,
     hourlyRateMax: 550,
-    isAcceptingStudents: true,
     subjects: [
       TeacherSubjectSummary(
         subjectName: 'Mathematics',
@@ -71,7 +70,6 @@ const _sampleTeachers = <ApprovedTeacherListing>[
     serviceRadiusKm: 6,
     hourlyRateMin: 450,
     hourlyRateMax: 600,
-    isAcceptingStudents: true,
     subjects: [
       TeacherSubjectSummary(
         subjectName: 'Physics',
@@ -82,7 +80,7 @@ const _sampleTeachers = <ApprovedTeacherListing>[
   ),
 ];
 
-final _sampleSummary = ParentDashboardSummary(
+const _sampleSummary = ParentDashboardSummary(
   requirementsCount: 2,
   openRequirementsCount: 1,
   matchesCount: 1,
@@ -96,7 +94,7 @@ final _sampleSummary = ParentDashboardSummary(
       addressId: 'addr-1',
       studentGrade: 'Class 10',
       board: 'CBSE',
-      subjects: const ['Mathematics', 'Science'],
+      subjects: ['Mathematics', 'Science'],
       status: RequirementStatus.open,
     ),
   ],
@@ -157,7 +155,6 @@ Widget _wrapWithOverrides(
             serviceRadiusKm: 8,
             hourlyRateMin: 400,
             hourlyRateMax: 550,
-            isAcceptingStudents: true,
             subjects: [
               TeacherSubjectSummary(
                 subjectName: 'Mathematics',
@@ -174,8 +171,6 @@ Widget _wrapWithOverrides(
               graduationYear: 2020,
             ),
           ],
-          experience: [],
-          availability: [],
           publishedReviews: [
             PublishedTeacherReview(
               id: 'r-1',

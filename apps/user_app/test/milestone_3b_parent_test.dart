@@ -678,17 +678,19 @@ void main() {
 
         await tester.tap(find.text('Requests'));
         await tester.pumpAndSettle();
-        expect(find.text('Class 10'), findsOneWidget);
-        expect(find.text('Class 8'), findsOneWidget);
+        expect(find.text('Class 10 – Mathematics, Science'), findsOneWidget);
+        expect(find.text('Class 8 – English'), findsOneWidget);
 
         // Filter to Draft only
-        await tester.tap(find.widgetWithText(FilterChip, 'Draft'));
+        await tester.ensureVisible(find.text('Draft (1)'));
+        await tester.tap(find.text('Draft (1)'));
         await tester.pumpAndSettle();
-        expect(find.text('Class 8'), findsOneWidget);
-        expect(find.text('Class 10'), findsNothing);
+        expect(find.text('Class 8 – English'), findsOneWidget);
+        expect(find.text('Class 10 – Mathematics, Science'), findsNothing);
 
         // Reset filter to All
-        await tester.tap(find.widgetWithText(FilterChip, 'All'));
+        await tester.ensureVisible(find.text('All (2)'));
+        await tester.tap(find.text('All (2)'));
         await tester.pumpAndSettle();
 
         // Launch New Requirement Wizard
@@ -788,8 +790,8 @@ void main() {
         await tester.ensureVisible(find.text('All Requirements'));
         await tester.tap(find.text('All Requirements'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Class 8'));
-        await tester.tap(find.text('Class 8'));
+        await tester.ensureVisible(find.text('Class 8 – English'));
+        await tester.tap(find.text('Class 8 – English'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Delete Draft'));
         await tester.tap(find.text('Delete Draft'));

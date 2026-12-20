@@ -22,6 +22,7 @@ import '../../features/communication/presentation/notifications_feed_screen.dart
 import '../../features/communication/presentation/reviews_screen.dart';
 import '../../features/communication/presentation/support_ticket_detail_screen.dart';
 import '../../features/communication/presentation/support_tickets_screen.dart';
+import '../../features/parent/presentation/parent_active_tuition_screen.dart';
 import '../../features/parent/presentation/parent_address_setup_screen.dart';
 import '../../features/parent/presentation/parent_addresses_screen.dart';
 import '../../features/parent/presentation/parent_compare_tutors_screen.dart';
@@ -33,6 +34,8 @@ import '../../features/parent/presentation/parent_matches_screen.dart';
 import '../../features/parent/presentation/parent_notifications_screen.dart';
 import '../../features/parent/presentation/parent_payment_screen.dart';
 import '../../features/parent/presentation/parent_profile_screen.dart';
+import '../../features/parent/presentation/parent_request_connect_screen.dart';
+import '../../features/parent/presentation/parent_request_sent_screen.dart';
 import '../../features/parent/presentation/parent_requirement_detail_screen.dart';
 import '../../features/parent/presentation/parent_requirement_wizard_screen.dart';
 import '../../features/parent/presentation/parent_requirements_screen.dart';
@@ -100,6 +103,19 @@ abstract final class UserRoutePaths {
 
   /// Parent session-scoped saved/shortlisted tutors route (Phase 3).
   static const String parentSavedTutors = '/parent/saved-tutors';
+
+  /// Parent Request to Connect route template (fail-closed under C-02).
+  static const String parentRequestConnect = '/parent/connect/:teacherId';
+
+  /// Builds the Request to Connect route for [teacherId].
+  static String parentRequestConnectPath(String teacherId) =>
+      '/parent/connect/$teacherId';
+
+  /// Parent backend-confirmed Request Sent screen (Phase 3H).
+  static const String parentRequestSent = '/parent/request-sent';
+
+  /// Parent Active Tuition dashboard (Phase 3H).
+  static const String parentActiveTuition = '/parent/active-tuition';
 
   /// Approved teacher public profile route template.
   static const String parentTeacherDetail = '/parent/find-teachers/:teacherId';
@@ -517,6 +533,24 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentSavedTutors,
         builder: (context, state) => const ParentSavedTutorsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentRequestConnect,
+        builder: (context, state) => ParentRequestConnectScreen(
+          teacherId: state.pathParameters['teacherId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentRequestSent,
+        builder: (context, state) => ParentRequestSentScreen(
+          request: state.extra is ConfirmedConnectRequest
+              ? state.extra! as ConfirmedConnectRequest
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentActiveTuition,
+        builder: (context, state) => const ParentActiveTuitionScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.parentTeacherDetail,
