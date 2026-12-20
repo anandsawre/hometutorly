@@ -297,6 +297,14 @@ class ParentProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(),
                 AppMenuTile(
+                  icon: Icons.help_outline_rounded,
+                  accentColor: AppColors.primary,
+                  title: 'Help Centre & FAQ',
+                  subtitle: 'Answers & support options',
+                  onTap: () => context.push(UserRoutePaths.parentHelpSupport),
+                ),
+                const Divider(),
+                AppMenuTile(
                   icon: Icons.support_agent_outlined,
                   accentColor: context.appTheme.info,
                   title: 'Help & Support',

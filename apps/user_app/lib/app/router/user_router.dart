@@ -28,8 +28,10 @@ import '../../features/parent/presentation/parent_address_setup_screen.dart';
 import '../../features/parent/presentation/parent_addresses_screen.dart';
 import '../../features/parent/presentation/parent_children_screen.dart';
 import '../../features/parent/presentation/parent_compare_tutors_screen.dart';
+import '../../features/parent/presentation/parent_edit_child_screen.dart';
 import '../../features/parent/presentation/parent_edit_profile_screen.dart';
 import '../../features/parent/presentation/parent_find_teachers_screen.dart';
+import '../../features/parent/presentation/parent_help_support_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
 import '../../features/parent/presentation/parent_match_detail_screen.dart';
 import '../../features/parent/presentation/parent_matches_screen.dart';
@@ -137,6 +139,12 @@ abstract final class UserRoutePaths {
 
   /// Parent 3-step Add Child UI screen (Phase 3I).
   static const String parentAddChild = '/parent/children/add';
+
+  /// Parent Edit Child UI screen (Phase 3J, fail-closed pending schema).
+  static const String parentEditChild = '/parent/children/edit';
+
+  /// Parent Help & Support hub (Phase 3J).
+  static const String parentHelpSupport = '/parent/help-support';
 
   /// Approved teacher public profile route template.
   static const String parentTeacherDetail = '/parent/find-teachers/:teacherId';
@@ -596,6 +604,14 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentAddChild,
         builder: (context, state) => const ParentAddChildScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentEditChild,
+        builder: (context, state) => const ParentEditChildScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentHelpSupport,
+        builder: (context, state) => const ParentHelpSupportScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.parentTeacherDetail,
