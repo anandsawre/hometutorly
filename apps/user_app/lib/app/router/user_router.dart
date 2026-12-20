@@ -24,6 +24,7 @@ import '../../features/communication/presentation/support_ticket_detail_screen.d
 import '../../features/communication/presentation/support_tickets_screen.dart';
 import '../../features/parent/presentation/parent_address_setup_screen.dart';
 import '../../features/parent/presentation/parent_addresses_screen.dart';
+import '../../features/parent/presentation/parent_compare_tutors_screen.dart';
 import '../../features/parent/presentation/parent_edit_profile_screen.dart';
 import '../../features/parent/presentation/parent_find_teachers_screen.dart';
 import '../../features/parent/presentation/parent_home_screen.dart';
@@ -35,6 +36,7 @@ import '../../features/parent/presentation/parent_profile_screen.dart';
 import '../../features/parent/presentation/parent_requirement_detail_screen.dart';
 import '../../features/parent/presentation/parent_requirement_wizard_screen.dart';
 import '../../features/parent/presentation/parent_requirements_screen.dart';
+import '../../features/parent/presentation/parent_saved_tutors_screen.dart';
 import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
 import '../../features/parent/presentation/payment_success_screen.dart';
 import '../../features/settings/presentation/app_settings_screen.dart';
@@ -92,6 +94,12 @@ abstract final class UserRoutePaths {
 
   /// Parent tutor discovery tab.
   static const String parentFindTeachers = '/parent/find-teachers';
+
+  /// Parent neutral side-by-side tutor comparison route (Phase 3).
+  static const String parentCompareTutors = '/parent/compare-tutors';
+
+  /// Parent session-scoped saved/shortlisted tutors route (Phase 3).
+  static const String parentSavedTutors = '/parent/saved-tutors';
 
   /// Approved teacher public profile route template.
   static const String parentTeacherDetail = '/parent/find-teachers/:teacherId';
@@ -501,6 +509,14 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentFindTeachers,
         builder: (context, state) => const ParentFindTeachersScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentCompareTutors,
+        builder: (context, state) => const ParentCompareTutorsScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentSavedTutors,
+        builder: (context, state) => const ParentSavedTutorsScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.parentTeacherDetail,

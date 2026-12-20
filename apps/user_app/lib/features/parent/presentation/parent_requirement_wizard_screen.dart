@@ -8,6 +8,7 @@ import '../../../app/router/user_router.dart';
 import '../../../shared/widgets/user_shell_scaffold.dart';
 import '../application/parent_providers.dart';
 import '../domain/parent_models.dart';
+import 'widgets/parent_phase3_components.dart';
 
 /// Multi-step wizard for creating or editing a Parent tuition requirement
 /// (`tuition_requirements`, `tuition_subjects`, `tuition_preferences`).
@@ -87,6 +88,7 @@ class _ParentRequirementWizardScreenState
   final Set<int> _preferredDays = <int>{1, 3, 5};
   final List<String> _selectedSubjects = <String>[];
   String? _selectedAddressId;
+  int _previewRadiusKm = 5;
   RequirementStatus _existingStatus = RequirementStatus.open;
   TuitionRequirement? _submittedResult;
 
@@ -694,6 +696,31 @@ class _ParentRequirementWizardScreenState
           ],
         ),
         const SizedBox(height: AppSpacing.md),
+        const Text(
+          'Preferred Time Slot (quick pick)',
+          style: AppTypography.labelLarge,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final slot in const <(String, String)>[
+              ('Morning (6 AM – 12 PM)', 'Morning'),
+              ('Afternoon (12 PM – 5 PM)', 'Afternoon'),
+              ('Evening (5 PM – 9 PM)', 'Evening'),
+            ])
+              ChoiceChip(
+                label: Text(slot.$2),
+                selected: _timeSlotController.text.trim() == slot.$1,
+                selectedColor: AppColors.surface,
+                onSelected: (_) => setState(() {
+                  _timeSlotController.text = slot.$1;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
         AppTextField(
           controller: _timeSlotController,
           label: 'Preferred Time Slot (optional)',
@@ -754,12 +781,47 @@ class _ParentRequirementWizardScreenState
           );
         }
 
+        final selectedAddress = addresses.cast<ParentAddress?>().firstWhere(
+              (a) => a?.id == _selectedAddressId,
+              orElse: () => addresses.first,
+            );
+        final mapLabel = selectedAddress != null
+            ? '${selectedAddress.city}${selectedAddress.state.isNotEmpty ? ', ${selectedAddress.state}' : ''}'
+            : 'Selected Locality';
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Select Tuition Address',
+              'Select Tuition Location & Area',
               style: AppTypography.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Phase3LocationMapPreview(
+              label: mapLabel,
+              radiusKm: _previewRadiusKm,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Preview Search Radius (visual only)',
+              style: AppTypography.labelSmall.copyWith(
+                color: context.appTheme.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final km in const <int>[2, 5, 10, 15])
+                  ChoiceChip(
+                    label: Text('$km km'),
+                    selected: _previewRadiusKm == km,
+                    selectedColor: AppColors.surface,
+                    onSelected: (_) => setState(() => _previewRadiusKm = km),
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpacing.md),
             for (final address in addresses) ...[

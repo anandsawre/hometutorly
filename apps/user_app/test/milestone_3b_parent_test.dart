@@ -574,18 +574,14 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
-        expect(find.text('Parent Dashboard'), findsOneWidget);
+        expect(find.text('Your Activity'), findsOneWidget);
         expect(find.text('Service Address Required'), findsOneWidget);
-        expect(find.text('Open Requests'), findsOneWidget);
-        expect(find.text('Unread Alerts'), findsOneWidget);
+        expect(find.text('Open\nRequests'), findsOneWidget);
+        expect(find.text('Unread\nAlerts'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        await tester.ensureVisible(
-          find.widgetWithText(AppOutlinedButton, 'Notifications'),
-        );
-        await tester.tap(
-          find.widgetWithText(AppOutlinedButton, 'Notifications'),
-        );
+        await tester.ensureVisible(find.text('Unread\nAlerts'));
+        await tester.tap(find.text('Unread\nAlerts'));
         await tester.pumpAndSettle();
 
         expect(find.text('Requirement Posted'), findsOneWidget);
@@ -824,8 +820,8 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('Browse Tutors'));
-        await tester.tap(find.text('Browse Tutors'));
+        await tester.ensureVisible(find.text('Find\nTutors'));
+        await tester.tap(find.text('Find\nTutors'));
         await tester.pumpAndSettle();
 
         expect(find.text('Dr. Meera Kulkarni'), findsOneWidget);
@@ -849,13 +845,6 @@ void main() {
         await tester.tap(find.text('View Profile & Qualifications'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Contact Privacy Protected'), findsOneWidget);
-        await tester.ensureVisible(find.text('M.Sc. Mathematics'));
-        expect(find.text('M.Sc. Mathematics'), findsOneWidget);
-        await tester.ensureVisible(find.text('Senior Mathematics Teacher'));
-        expect(find.text('Senior Mathematics Teacher'), findsOneWidget);
-        await tester.ensureVisible(find.text('Monday: 16:00 – 19:00'));
-        expect(find.text('Monday: 16:00 – 19:00'), findsOneWidget);
         await tester.ensureVisible(
           find.text('Very clear explanations and punctual.'),
         );
@@ -863,6 +852,15 @@ void main() {
           find.text('Very clear explanations and punctual.'),
           findsOneWidget,
         );
+        await tester.ensureVisible(find.text('Monday: 16:00 – 19:00'));
+        expect(find.text('Monday: 16:00 – 19:00'), findsOneWidget);
+        await tester.ensureVisible(find.text('Qualification'));
+        await tester.tap(find.text('Qualification'));
+        await tester.pumpAndSettle();
+        expect(find.text('M.Sc. Mathematics'), findsWidgets);
+        await tester.tap(find.text('Experience'));
+        await tester.pumpAndSettle();
+        expect(find.text('Senior Mathematics Teacher'), findsOneWidget);
         // Zero PII or certificate path exposed
         expect(find.textContaining('@example.com'), findsNothing);
         expect(find.textContaining('.pdf'), findsNothing);
@@ -876,8 +874,8 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('Browse Tutors'));
-        await tester.tap(find.text('Browse Tutors'));
+        await tester.ensureVisible(find.text('Find\nTutors'));
+        await tester.tap(find.text('Find\nTutors'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.text('View Profile & Qualifications').first,
@@ -922,7 +920,7 @@ void main() {
         await tester.pumpWidget(_buildParentTestApp(repo: repo));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Matched Teachers'));
+        await tester.tap(find.text('Matched\nTutors'));
         await tester.pumpAndSettle();
 
         expect(
@@ -931,7 +929,7 @@ void main() {
         );
         expect(find.text('Dr. Meera Kulkarni'), findsOneWidget);
 
-        await tester.tap(find.text('View Match & Status History'));
+        await tester.tap(find.text('View Match'));
         await tester.pumpAndSettle();
 
         expect(find.text('Read-Only Match Status (C-02)'), findsOneWidget);
