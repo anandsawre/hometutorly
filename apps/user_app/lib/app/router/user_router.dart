@@ -23,8 +23,10 @@ import '../../features/communication/presentation/reviews_screen.dart';
 import '../../features/communication/presentation/support_ticket_detail_screen.dart';
 import '../../features/communication/presentation/support_tickets_screen.dart';
 import '../../features/parent/presentation/parent_active_tuition_screen.dart';
+import '../../features/parent/presentation/parent_add_child_screen.dart';
 import '../../features/parent/presentation/parent_address_setup_screen.dart';
 import '../../features/parent/presentation/parent_addresses_screen.dart';
+import '../../features/parent/presentation/parent_children_screen.dart';
 import '../../features/parent/presentation/parent_compare_tutors_screen.dart';
 import '../../features/parent/presentation/parent_edit_profile_screen.dart';
 import '../../features/parent/presentation/parent_find_teachers_screen.dart';
@@ -41,6 +43,7 @@ import '../../features/parent/presentation/parent_requirement_wizard_screen.dart
 import '../../features/parent/presentation/parent_requirements_screen.dart';
 import '../../features/parent/presentation/parent_saved_tutors_screen.dart';
 import '../../features/parent/presentation/parent_teacher_detail_screen.dart';
+import '../../features/parent/presentation/parent_tuition_ops_screens.dart';
 import '../../features/parent/presentation/payment_success_screen.dart';
 import '../../features/settings/presentation/app_settings_screen.dart';
 import '../../features/settings/presentation/legal_document_screen.dart';
@@ -116,6 +119,24 @@ abstract final class UserRoutePaths {
 
   /// Parent Active Tuition dashboard (Phase 3H).
   static const String parentActiveTuition = '/parent/active-tuition';
+
+  /// Parent Attendance status screen (Phase 3I).
+  static const String parentAttendance = '/parent/attendance';
+
+  /// Parent Schedule status screen (Phase 3I).
+  static const String parentSchedule = '/parent/schedule';
+
+  /// Parent Payments & Fee History status screen (Phase 3I).
+  static const String parentFeeHistory = '/parent/fee-history';
+
+  /// Parent Learning Progress status screen (Phase 3I).
+  static const String parentLearningProgress = '/parent/learning-progress';
+
+  /// Parent My Children overview screen (Phase 3I).
+  static const String parentChildren = '/parent/children';
+
+  /// Parent 3-step Add Child UI screen (Phase 3I).
+  static const String parentAddChild = '/parent/children/add';
 
   /// Approved teacher public profile route template.
   static const String parentTeacherDetail = '/parent/find-teachers/:teacherId';
@@ -551,6 +572,30 @@ final userRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: UserRoutePaths.parentActiveTuition,
         builder: (context, state) => const ParentActiveTuitionScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentAttendance,
+        builder: (context, state) => const ParentAttendanceScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentSchedule,
+        builder: (context, state) => const ParentScheduleScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentFeeHistory,
+        builder: (context, state) => const ParentFeeHistoryScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentLearningProgress,
+        builder: (context, state) => const ParentLearningProgressScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentChildren,
+        builder: (context, state) => const ParentChildrenScreen(),
+      ),
+      GoRoute(
+        path: UserRoutePaths.parentAddChild,
+        builder: (context, state) => const ParentAddChildScreen(),
       ),
       GoRoute(
         path: UserRoutePaths.parentTeacherDetail,

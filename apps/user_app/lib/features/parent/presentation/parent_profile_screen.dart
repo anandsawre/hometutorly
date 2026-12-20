@@ -225,6 +225,56 @@ class ParentProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           AppCard(
+            title: 'Children & Tuition Operations',
+            subtitle:
+                'Student profiles, attendance, schedule, fee policy & progress',
+            child: Column(
+              children: [
+                AppMenuTile(
+                  icon: Icons.family_restroom_outlined,
+                  accentColor: AppColors.primary,
+                  title: 'My Children',
+                  subtitle: 'Student profiles & requirements (schema pending)',
+                  onTap: () => context.push(UserRoutePaths.parentChildren),
+                ),
+                const Divider(),
+                AppMenuTile(
+                  icon: Icons.fact_check_outlined,
+                  accentColor: const Color(0xFF15803D),
+                  title: 'Attendance',
+                  subtitle: 'Daily class attendance status',
+                  onTap: () => context.push(UserRoutePaths.parentAttendance),
+                ),
+                const Divider(),
+                AppMenuTile(
+                  icon: Icons.calendar_month_outlined,
+                  accentColor: AppColors.secondary,
+                  title: 'Schedule',
+                  subtitle: 'Upcoming classes & timings',
+                  onTap: () => context.push(UserRoutePaths.parentSchedule),
+                ),
+                const Divider(),
+                AppMenuTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  accentColor: AppColors.primary,
+                  title: 'Payments & Fee History',
+                  subtitle: 'Free registration & verified payment status',
+                  onTap: () => context.push(UserRoutePaths.parentFeeHistory),
+                ),
+                const Divider(),
+                AppMenuTile(
+                  icon: Icons.trending_up_rounded,
+                  accentColor: const Color(0xFF6D28D9),
+                  title: 'Learning Progress',
+                  subtitle: 'Assessments & progress status',
+                  onTap: () =>
+                      context.push(UserRoutePaths.parentLearningProgress),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          AppCard(
             title: 'Communication, Support & Account',
             subtitle:
                 'Notifications, reviews, support tickets, settings, and legal',
