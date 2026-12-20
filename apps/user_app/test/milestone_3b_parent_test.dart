@@ -765,8 +765,8 @@ void main() {
         await tester.ensureVisible(find.text('View Requirement Details'));
         await tester.tap(find.text('View Requirement Details'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Pause Requirement'));
-        await tester.tap(find.text('Pause Requirement'));
+        await tester.ensureVisible(find.text('Pause Request'));
+        await tester.tap(find.text('Pause Request'));
         await tester.pumpAndSettle();
         expect(repo.lastUpdatedStatus, RequirementStatus.paused);
 
@@ -787,7 +787,8 @@ void main() {
         await tester.pumpAndSettle();
 
         // Return to list, open Draft requirement, verify Delete Draft confirmation works
-        await tester.ensureVisible(find.text('All Requirements'));
+        await tester.tap(find.byTooltip('More options'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('All Requirements'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Class 8 – English'));
